@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,7 +24,7 @@ class BookDetailOverlay extends ConsumerWidget {
     final isNarrow = screenSize.width < 900;
     
     return Material(
-      color: Colors.black54,
+      color: Colors.black.withAlpha(150),
       child: InkWell(
         onTap: onClose,
         overlayColor: WidgetStateProperty.all(Colors.transparent),
@@ -31,25 +32,35 @@ class BookDetailOverlay extends ConsumerWidget {
           child: InkWell(
             onTap: () {}, // Catch taps to prevent closing
             overlayColor: WidgetStateProperty.all(Colors.transparent),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: isNarrow ? screenSize.width * 0.9 : 850,
-              height: isNarrow ? screenSize.height * 0.85 : 550,
-              padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(100),
-                    blurRadius: 30,
-                    offset: const Offset(0, 10),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(32),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: isNarrow ? screenSize.width * 0.9 : 900,
+                  height: isNarrow ? screenSize.height * 0.85 : 600,
+                  padding: const EdgeInsets.all(40),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface.withAlpha(200),
+                    borderRadius: BorderRadius.circular(32),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withAlpha(120),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(120),
+                        blurRadius: 50,
+                        offset: const Offset(0, 20),
+                      ),
+                    ],
                   ),
-                ],
+                  child: isNarrow 
+                    ? _buildNarrowLayout(context, theme)
+                    : _buildWideLayout(context, theme),
+                ),
               ),
-              child: isNarrow 
-                ? _buildNarrowLayout(context, theme)
-                : _buildWideLayout(context, theme),
             ),
           ),
         ),

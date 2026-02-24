@@ -19,6 +19,13 @@ class AppTheme {
     visualDensity: FlexColorScheme.comfortablePlatformDensity,
     useMaterial3: true,
     fontFamily: GoogleFonts.outfit().fontFamily,
+  ).copyWith(
+    scrollbarTheme: ScrollbarThemeData(
+      thumbColor: WidgetStateProperty.all(Colors.black12),
+      thickness: WidgetStateProperty.all(8),
+      radius: const Radius.circular(10),
+      interactive: true,
+    ),
   );
 
   static final ThemeData dark = FlexThemeData.dark(
@@ -35,5 +42,12 @@ class AppTheme {
     visualDensity: FlexColorScheme.comfortablePlatformDensity,
     useMaterial3: true,
     fontFamily: GoogleFonts.outfit().fontFamily,
+  ).copyWith(
+    scrollbarTheme: ScrollbarThemeData(
+      thumbColor: WidgetStateProperty.all(Colors.white10),
+      thickness: WidgetStateProperty.all(8),
+      radius: const Radius.circular(10),
+      interactive: true,
+    ),
   );
 }
