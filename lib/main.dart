@@ -11,7 +11,7 @@ import 'package:lumina_book/features/library/widgets/book_card.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/widgets/series_stack.dart';
 import 'dart:async';
-import 'package:epub_view/epub_view.dart';
+import 'package:epub_view/epub_view.dart' hide Image;
 import 'package:window_manager/window_manager.dart';
 
 void main() async {
@@ -81,147 +81,296 @@ class MainLayout extends ConsumerWidget {
     final activeTab = ref.watch(activeTabProvider);
     final selectedBook = ref.watch(selectedBookProvider);
 
-    if (selectedBook != null) {
-      return ReaderView(book: selectedBook);
-    }
-    
-    return Scaffold(
-      body: Row(
-        children: [
-          // Sidebar
-          Container(
-            width: 250,
-            color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(128),
-            child: Column(
-              children: [
-                const SizedBox(height: 48),
-                Text(
-                  'LuminaBook',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                SidebarItem(
-                  icon: Icons.library_books,
-                  label: 'All Books',
-                  isActive: activeTab == 'All Books',
-                  onTap: () {
-                    ref.read(selectedSeriesProvider.notifier).state = null;
-                    ref.read(activeTabProvider.notifier).state = 'All Books';
-                  },
-                ),
-                SidebarItem(
-                  icon: Icons.collections_bookmark,
-                  label: 'Series',
-                  isActive: activeTab == 'Series',
-                  onTap: () {
-                    ref.read(selectedSeriesProvider.notifier).state = null;
-                    ref.read(activeTabProvider.notifier).state = 'Series';
-                  },
-                ),
-                SidebarItem(
-                  icon: Icons.person,
-                  label: 'Authors',
-                  isActive: activeTab == 'Authors',
-                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Authors',
-                ),
-                SidebarItem(
-                  icon: Icons.category,
-                  label: 'Genres',
-                  isActive: activeTab == 'Genres',
-                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Genres',
-                ),
-                SidebarItem(
-                  icon: Icons.bar_chart,
-                  label: 'Stats',
-                  isActive: activeTab == 'Stats',
-                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Stats',
-                ),
-                const Spacer(),
-                Consumer(
-                  builder: (context, ref, child) {
-                    final progress = ref.watch(scannerServiceProvider);
-                    if (!progress.isScanning && progress.processedFiles == 0) return const SizedBox.shrink();
-                    
-                    if (!progress.isScanning) return const SizedBox.shrink();
-                    
-                    final theme = Theme.of(context);
-                    return Container(
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: theme.colorScheme.outlineVariant),
+    return Stack(
+      children: [
+        Scaffold(
+          body: Row(
+            children: [
+              // Sidebar
+              Container(
+                width: 250,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(128),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 48),
+                    Text(
+                      'LuminaBook',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    ),
+                    const SizedBox(height: 32),
+                    SidebarItem(
+                      icon: Icons.library_books,
+                      label: 'All Books',
+                      isActive: activeTab == 'All Books',
+                      onTap: () {
+                        ref.read(selectedSeriesProvider.notifier).state = null;
+                        ref.read(activeTabProvider.notifier).state = 'All Books';
+                      },
+                    ),
+                    SidebarItem(
+                      icon: Icons.collections_bookmark,
+                      label: 'Series',
+                      isActive: activeTab == 'Series',
+                      onTap: () {
+                        ref.read(selectedSeriesProvider.notifier).state = null;
+                        ref.read(activeTabProvider.notifier).state = 'Series';
+                      },
+                    ),
+                    SidebarItem(
+                      icon: Icons.person,
+                      label: 'Authors',
+                      isActive: activeTab == 'Authors',
+                      onTap: () => ref.read(activeTabProvider.notifier).state = 'Authors',
+                    ),
+                    SidebarItem(
+                      icon: Icons.category,
+                      label: 'Genres',
+                      isActive: activeTab == 'Genres',
+                      onTap: () => ref.read(activeTabProvider.notifier).state = 'Genres',
+                    ),
+                    SidebarItem(
+                      icon: Icons.bar_chart,
+                      label: 'Stats',
+                      isActive: activeTab == 'Stats',
+                      onTap: () => ref.read(activeTabProvider.notifier).state = 'Stats',
+                    ),
+                    const Spacer(),
+                    Consumer(
+                      builder: (context, ref, child) {
+                        final progress = ref.watch(scannerServiceProvider);
+                        if (!progress.isScanning && progress.processedFiles == 0) return const SizedBox.shrink();
+                        
+                        if (!progress.isScanning) return const SizedBox.shrink();
+                        
+                        final theme = Theme.of(context);
+                        return Container(
+                          padding: const EdgeInsets.all(12),
+                          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: theme.colorScheme.outlineVariant),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: theme.colorScheme.primary,
-                                ),
+                              Row(
+                                children: [
+                                  SizedBox(
+                                    width: 12,
+                                    height: 12,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text('Scanning...', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                ],
                               ),
-                              const SizedBox(width: 8),
-                              const Text('Scanning...', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 8),
+                              Text(
+                                progress.currentFileName,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 8),
+                              LinearProgressIndicator(
+                                value: progress.totalFiles > 0 
+                                    ? progress.processedFiles / progress.totalFiles 
+                                    : null,
+                                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${progress.processedFiles} / ${progress.totalFiles} books',
+                                style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            progress.currentFileName,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 8),
-                          LinearProgressIndicator(
-                            value: progress.totalFiles > 0 
-                                ? progress.processedFiles / progress.totalFiles 
-                                : null,
-                            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${progress.processedFiles} / ${progress.totalFiles} books',
-                            style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+                        );
+                      },
+                    ),
+                    SidebarItem(
+                      icon: Icons.settings,
+                      label: 'Settings',
+                      isActive: activeTab == 'Settings',
+                      onTap: () => ref.read(activeTabProvider.notifier).state = 'Settings',
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+              // Main Content Area
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: activeTab == 'Settings' 
+                      ? const SettingsPage() 
+                      : activeTab == 'Stats' 
+                          ? const StatsView() 
+                          : const LibraryView(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (selectedBook != null)
+          BookDetailOverlay(book: selectedBook),
+      ],
+    );
+  }
+}
+
+class BookDetailOverlay extends ConsumerWidget {
+  final Book book;
+  const BookDetailOverlay({super.key, required this.book});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    
+    return Material(
+      color: Colors.black54,
+      child: InkWell(
+        onTap: () => ref.read(selectedBookProvider.notifier).state = null,
+        overlayColor: WidgetStateProperty.all(Colors.transparent),
+        child: Center(
+          child: InkWell(
+            onTap: () {}, // Catch taps to prevent closing
+            overlayColor: WidgetStateProperty.all(Colors.transparent),
+            child: Container(
+              width: 800,
+              height: 500,
+              padding: const EdgeInsets.all(32),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(100),
+                    blurRadius: 30,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Hero(
+                    tag: 'book_cover_${book.id}',
+                    child: Container(
+                      width: 280,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(51),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
-                    );
-                  },
-                ),
-                SidebarItem(
-                  icon: Icons.settings,
-                  label: 'Settings',
-                  isActive: activeTab == 'Settings',
-                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Settings',
-                ),
-                const SizedBox(height: 24),
-              ],
+                      clipBehavior: Clip.antiAlias,
+                      child: book.coverPath != null
+                          ? Image.file(
+                              File(book.coverPath!),
+                              fit: BoxFit.cover,
+                            )
+                          : Container(color: theme.colorScheme.primaryContainer),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          book.title,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          book.author ?? 'Unknown Author',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        if (book.summary != null) ...[
+                          Text(
+                            'Description',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: Text(
+                                book.summary!,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ] else
+                          const Spacer(),
+                        const SizedBox(height: 32),
+                        Row(
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  PageRouteBuilder(
+                                    pageBuilder: (context, animation, secondaryAnimation) => 
+                                      ReaderView(book: book),
+                                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                      return FadeTransition(opacity: animation, child: child);
+                                    },
+                                  ),
+                                );
+                                // Don't clear selectedBook yet, or the hero might glitch 
+                                // if we pop back. But ReaderView is full screen.
+                              },
+                              icon: const Icon(Icons.menu_book),
+                              label: const Text('Read Now'),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            OutlinedButton(
+                              onPressed: () => ref.read(selectedBookProvider.notifier).state = null,
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              child: const Text('Close'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          // Main Content Area
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: activeTab == 'Settings' 
-                  ? const SettingsPage() 
-                  : activeTab == 'Stats' 
-                      ? const StatsView() 
-                      : const LibraryView(),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -758,7 +907,14 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
   void _handleClose() {
     final cfi = _epubController.generateEpubCfi();
     _saveProgress(cfi);
-    ref.read(selectedBookProvider.notifier).state = null;
+    Navigator.of(context).pop();
+    
+    // Delay clearing selected book to allow transition to finish
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        ref.read(selectedBookProvider.notifier).state = null;
+      }
+    });
   }
 
   @override
