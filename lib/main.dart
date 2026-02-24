@@ -1,0 +1,316 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lumina_book/core/theme/app_theme.dart';
+import 'package:lumina_book/features/library/providers/library_provider.dart';
+import 'package:lumina_book/features/library/services/scanner_service.dart';
+import 'package:lumina_book/features/library/widgets/book_card.dart';
+import 'package:window_manager/window_manager.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    await windowManager.ensureInitialized();
+
+    WindowOptions windowOptions = const WindowOptions(
+      size: Size(1280, 800),
+      center: true,
+      backgroundColor: Colors.transparent,
+      skipTaskbar: false,
+      titleBarStyle: TitleBarStyle.normal,
+      title: 'LuminaBook',
+    );
+    
+    await windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
+  }
+
+  runApp(
+    const ProviderScope(
+      child: LuminaApp(),
+    ),
+  );
+}
+
+class LuminaApp extends ConsumerWidget {
+  const LuminaApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp(
+      title: 'LuminaBook',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
+      home: const MainLayout(),
+    );
+  }
+}
+
+final activeTabProvider = StateProvider<String>((ref) => 'All Books');
+
+class MainLayout extends ConsumerWidget {
+  const MainLayout({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeTab = ref.watch(activeTabProvider);
+    
+    return Scaffold(
+      body: Row(
+        children: [
+          // Sidebar
+          Container(
+            width: 250,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(128),
+            child: Column(
+              children: [
+                const SizedBox(height: 48),
+                Text(
+                  'LuminaBook',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 32),
+                SidebarItem(
+                  icon: Icons.library_books,
+                  label: 'All Books',
+                  isActive: activeTab == 'All Books',
+                  onTap: () => ref.read(activeTabProvider.notifier).state = 'All Books',
+                ),
+                SidebarItem(
+                  icon: Icons.collections_bookmark,
+                  label: 'Series',
+                  isActive: activeTab == 'Series',
+                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Series',
+                ),
+                SidebarItem(
+                  icon: Icons.person,
+                  label: 'Authors',
+                  isActive: activeTab == 'Authors',
+                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Authors',
+                ),
+                SidebarItem(
+                  icon: Icons.category,
+                  label: 'Genres',
+                  isActive: activeTab == 'Genres',
+                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Genres',
+                ),
+                const Spacer(),
+                SidebarItem(
+                  icon: Icons.settings,
+                  label: 'Settings',
+                  isActive: activeTab == 'Settings',
+                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Settings',
+                ),
+                const SizedBox(height: 24),
+              ],
+            ),
+          ),
+          // Main Content Area
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: activeTab == 'Settings' ? const SettingsPage() : const LibraryView(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class LibraryView extends ConsumerWidget {
+  const LibraryView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final libraryAsync = ref.watch(libraryProvider);
+    final theme = Theme.of(context);
+
+    return Container(
+      color: theme.colorScheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 48),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Row(
+              children: [
+                Text(
+                  'Your Library',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () => ref.read(libraryProvider.notifier).refresh(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: libraryAsync.when(
+              data: (books) {
+                if (books.isEmpty) {
+                  return const EmptyLibraryMessage();
+                }
+                return GridView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 200,
+                    childAspectRatio: 0.65,
+                    crossAxisSpacing: 24,
+                    mainAxisSpacing: 32,
+                  ),
+                  itemCount: books.length,
+                  itemBuilder: (context, index) {
+                    final book = books[index];
+                    return BookCard(
+                      book: book,
+                      onTap: () {
+                        // TODO: Open Reader
+                      },
+                    );
+                  },
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Center(child: Text('Error: $err')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Settings'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(32),
+        children: [
+          Text(
+            'Library Folders',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.add_to_photos),
+              title: const Text('Add Library Folder'),
+              subtitle: const Text('Scan a local folder for EPUB files'),
+              onTap: () async {
+                String? selectedDirectory = await FilePicker.platform.getDirectoryPath();
+                if (selectedDirectory != null) {
+                  // Trigger scan
+                  await ref.read(scannerServiceProvider.notifier).scanFolder(selectedDirectory);
+                  // Refresh library
+                  ref.read(libraryProvider.notifier).refresh();
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class EmptyLibraryMessage extends StatelessWidget {
+  const EmptyLibraryMessage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.library_add, size: 64, color: Colors.grey),
+          SizedBox(height: 16),
+          Text(
+            'Your bookshelf is empty',
+            style: TextStyle(fontSize: 18, color: Colors.grey),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Add a folder in settings to start scanning for books.',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SidebarItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const SidebarItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isActive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: isActive ? colorScheme.primaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: isActive ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 16),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                  color: isActive ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

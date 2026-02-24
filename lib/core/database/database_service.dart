@@ -1,0 +1,36 @@
+import 'package:isar/isar.dart';
+import 'package:lumina_book/features/library/models/book.dart';
+import 'package:lumina_book/features/library/models/library_path.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'database_service.g.dart';
+
+@riverpod
+class DatabaseService extends _$DatabaseService {
+  late Isar _isar;
+
+  @override
+  Future<Isar> build() async {
+    final dir = await getApplicationDocumentsDirectory();
+    _isar = await Isar.open(
+      [BookSchema, LibraryPathSchema],
+      directory: dir.path,
+      inspector: true,
+    );
+    return _isar;
+  }
+
+  Isar get isar => _isar;
+
+  // Convenience methods
+  Future<void> saveBook(Book book) async {
+    await _isar.writeTxn(() async {
+      await _isar.books.put(book);
+    });
+  }
+
+  Future<List<Book>> getAllBooks() async {
+    return await _isar.books.where().findAll();
+  }
+}

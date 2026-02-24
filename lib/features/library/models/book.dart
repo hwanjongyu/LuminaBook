@@ -1,0 +1,39 @@
+import 'package:isar/isar.dart';
+
+part 'book.g.dart';
+
+@collection
+class Book {
+  Id id = Isar.autoIncrement;
+
+  @Index(unique: true, replace: true)
+  late String filePath;
+
+  @Index(type: IndexType.value)
+  late String title;
+
+  @Index(type: IndexType.value)
+  String? author;
+
+  @Index(type: IndexType.value)
+  String? series;
+
+  int? seriesIndex;
+
+  String? genre;
+
+  String? coverPath;
+
+  DateTime? dateAdded;
+
+  DateTime? lastRead;
+
+  double? progress; // 0.0 to 1.0
+
+  String? summary;
+
+  // Metadata tags
+  List<String>? tags;
+
+  bool isRead = false;
+}

@@ -1,0 +1,29 @@
+import 'package:isar/isar.dart';
+import 'package:lumina_book/core/database/database_service.dart';
+import 'package:lumina_book/features/library/models/book.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'library_provider.g.dart';
+
+@riverpod
+class Library extends _$Library {
+  @override
+  Future<List<Book>> build() async {
+    final databaseService = await ref.watch(databaseServiceProvider.future);
+    final isar = databaseService; // Wait, databaseServiceProvider.future returns the Isar instance from build()
+    
+    // In our database_service.dart, build returns Future<Isar>
+    // So watching databaseServiceProvider.future gives us the Isar instance.
+    
+    final books = await databaseService.books.where().findAll();
+    return books;
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() async {
+      final databaseService = await ref.read(databaseServiceProvider.future);
+      return await databaseService.books.where().findAll();
+    });
+  }
+}
