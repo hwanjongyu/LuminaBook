@@ -39,18 +39,31 @@ class ScannerService extends _$ScannerService {
     final libraryPath = await databaseService.libraryPaths.get(id);
     if (libraryPath == null) return;
     
+    final booksToDelete = await databaseService.books
+        .filter()
+        .filePathStartsWith(libraryPath.path)
+        .findAll();
+
     await databaseService.writeTxn(() async {
-      final booksToDelete = await databaseService.books
-          .filter()
-          .filePathStartsWith(libraryPath.path)
-          .findAll();
-          
       for (var book in booksToDelete) {
         await databaseService.books.delete(book.id);
       }
-      
       await databaseService.libraryPaths.delete(id);
     });
+
+    // 물리적 파일 삭제 (트랜잭션 밖에서 수행)
+    for (var book in booksToDelete) {
+      if (book.coverPath != null) {
+        try {
+          final file = File(book.coverPath!);
+          if (await file.exists()) {
+            await file.delete();
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+    }
   }
 
   Future<void> scanFolder(String folderPath) async {

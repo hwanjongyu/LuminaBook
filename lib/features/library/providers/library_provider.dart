@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:isar/isar.dart';
 import 'package:lumina_book/core/database/database_service.dart';
 import 'package:lumina_book/features/library/models/book.dart';
@@ -25,6 +27,18 @@ class Library extends _$Library {
       final databaseService = await ref.read(databaseServiceProvider.future);
       return await databaseService.books.where().findAll();
     });
+  }
+
+  Future<void> _deleteCoverFile(String? coverPath) async {
+    if (coverPath == null) return;
+    try {
+      final file = File(coverPath);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (e) {
+      debugPrint('Error deleting cover file: $e');
+    }
   }
 
   Future<void> updateBookProgress(Book book, {double? progress, String? lastLocation, int? timeDelta}) async {
@@ -76,9 +90,20 @@ class Library extends _$Library {
 
   Future<void> removeBook(int id) async {
     final databaseService = await ref.read(databaseServiceProvider.future);
+    
+    // Get book before deleting to find cover path
+    final book = await databaseService.books.get(id);
+    final coverPath = book?.coverPath;
+
     await databaseService.writeTxn(() async {
       await databaseService.books.delete(id);
     });
+
+    // Clean up physical file
+    if (coverPath != null) {
+      await _deleteCoverFile(coverPath);
+    }
+
     refresh();
   }
 }

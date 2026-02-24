@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:isar/isar.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/models/library_path.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -44,5 +46,16 @@ class DatabaseService extends _$DatabaseService {
       await _isar.books.clear();
       await _isar.libraryPaths.clear();
     });
+
+    // Clean up cover images directory
+    try {
+      final appSupportDir = await getApplicationSupportDirectory();
+      final coverDir = Directory(p.join(appSupportDir.path, 'covers'));
+      if (await coverDir.exists()) {
+        await coverDir.delete(recursive: true);
+      }
+    } catch (e) {
+      // ignore
+    }
   }
 }
