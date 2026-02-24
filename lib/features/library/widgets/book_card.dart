@@ -1,8 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lumina_book/features/library/models/book.dart';
+import 'package:lumina_book/features/library/providers/library_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-class BookCard extends StatefulWidget {
+class BookCard extends ConsumerStatefulWidget {
   final Book book;
   final VoidCallback onTap;
 
@@ -13,11 +16,87 @@ class BookCard extends StatefulWidget {
   });
 
   @override
-  State<BookCard> createState() => _BookCardState();
+  ConsumerState<BookCard> createState() => _BookCardState();
 }
 
-class _BookCardState extends State<BookCard> {
+class _BookCardState extends ConsumerState<BookCard> {
   bool _isHovered = false;
+
+  void _showContextMenu(BuildContext context, Offset globalPosition) async {
+    final theme = Theme.of(context);
+    final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+
+    final result = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        globalPosition & const Size(40, 40),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        const PopupMenuItem(
+          value: 'open_folder',
+          child: ListTile(
+            leading: Icon(Icons.folder_open, size: 20),
+            title: Text('Open in Folder'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+          ),
+        ),
+        PopupMenuItem(
+          value: 'toggle_read',
+          child: ListTile(
+            leading: Icon(
+              widget.book.isRead ? Icons.bookmark_remove : Icons.bookmark_added,
+              size: 20,
+            ),
+            title: Text(widget.book.isRead ? 'Mark as Unread' : 'Mark as Read'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: 'delete',
+          child: ListTile(
+            leading: Icon(Icons.delete_outline, color: theme.colorScheme.error, size: 20),
+            title: Text('Remove from Library', style: TextStyle(color: theme.colorScheme.error)),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+          ),
+        ),
+      ],
+    );
+
+    if (result == 'open_folder' && mounted) {
+      final file = File(widget.book.filePath);
+      final directory = file.parent.path;
+      final uri = Uri.directory(directory);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri);
+      }
+    } else if (result == 'toggle_read') {
+      ref.read(libraryProvider.notifier).toggleReadStatus(widget.book);
+    } else if (result == 'delete' && mounted) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Remove Book?'),
+          content: const Text('Are you sure you want to remove this book from your library? The file will not be deleted.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (confirm == true) {
+        ref.read(libraryProvider.notifier).removeBook(widget.book.id);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +108,7 @@ class _BookCardState extends State<BookCard> {
       onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
         onTap: widget.onTap,
+        onSecondaryTapDown: (details) => _showContextMenu(context, details.globalPosition),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -39,35 +119,83 @@ class _BookCardState extends State<BookCard> {
                 curve: Curves.easeOutCubic,
                 child: Hero(
                   tag: 'book_cover_${widget.book.id}',
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: _isHovered 
-                          ? theme.colorScheme.primary.withAlpha(128) 
-                          : Colors.transparent,
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _isHovered 
-                            ? theme.colorScheme.primary.withAlpha(51) 
-                            : Colors.black.withAlpha(51),
-                          blurRadius: _isHovered ? 24 : 12,
-                          offset: _isHovered ? const Offset(0, 8) : const Offset(0, 4),
+                  child: Stack(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _isHovered 
+                              ? theme.colorScheme.primary.withAlpha(128) 
+                              : Colors.transparent,
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _isHovered 
+                                ? theme.colorScheme.primary.withAlpha(51) 
+                                : Colors.black.withAlpha(51),
+                              blurRadius: _isHovered ? 24 : 12,
+                              offset: _isHovered ? const Offset(0, 8) : const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: widget.book.coverPath != null
-                        ? Image.file(
-                            File(widget.book.coverPath!),
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                _placeholder(theme),
-                          )
-                        : _placeholder(theme),
+                        clipBehavior: Clip.antiAlias,
+                        child: widget.book.coverPath != null
+                            ? Image.file(
+                                File(widget.book.coverPath!),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    _placeholder(theme),
+                              )
+                            : _placeholder(theme),
+                      ),
+                      // Progress overlay
+                      if (widget.book.progress != null && widget.book.progress! > 0)
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.black26,
+                              borderRadius: const BorderRadius.only(
+                                bottomLeft: Radius.circular(12),
+                                bottomRight: Radius.circular(12),
+                              ),
+                            ),
+                            child: FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: widget.book.progress!.clamp(0.0, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      // Read badge
+                      if (widget.book.isRead)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                              ],
+                            ),
+                            child: const Icon(Icons.check, color: Colors.white, size: 14),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

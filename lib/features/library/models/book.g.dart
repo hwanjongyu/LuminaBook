@@ -22,88 +22,93 @@ const BookSchema = CollectionSchema(
       name: r'author',
       type: IsarType.string,
     ),
-    r'contentHash': PropertySchema(
+    r'bookmarks': PropertySchema(
       id: 1,
+      name: r'bookmarks',
+      type: IsarType.stringList,
+    ),
+    r'contentHash': PropertySchema(
+      id: 2,
       name: r'contentHash',
       type: IsarType.string,
     ),
     r'coverPath': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'coverPath',
       type: IsarType.string,
     ),
     r'dateAdded': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'dateAdded',
       type: IsarType.dateTime,
     ),
     r'filePath': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'filePath',
       type: IsarType.string,
     ),
     r'genre': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'genre',
       type: IsarType.string,
     ),
     r'isRead': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'isRead',
       type: IsarType.bool,
     ),
     r'language': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'language',
       type: IsarType.string,
     ),
     r'lastLocation': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'lastLocation',
       type: IsarType.string,
     ),
     r'lastRead': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'lastRead',
       type: IsarType.dateTime,
     ),
     r'progress': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'progress',
       type: IsarType.double,
     ),
     r'publisher': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'publisher',
       type: IsarType.string,
     ),
     r'readingTime': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'readingTime',
       type: IsarType.long,
     ),
     r'series': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'series',
       type: IsarType.string,
     ),
     r'seriesIndex': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'seriesIndex',
       type: IsarType.long,
     ),
     r'summary': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'summary',
       type: IsarType.string,
     ),
     r'tags': PropertySchema(
-      id: 16,
+      id: 17,
       name: r'tags',
       type: IsarType.stringList,
     ),
     r'title': PropertySchema(
-      id: 17,
+      id: 18,
       name: r'title',
       type: IsarType.string,
     )
@@ -200,6 +205,13 @@ int _bookEstimateSize(
       bytesCount += 3 + value.length * 3;
     }
   }
+  bytesCount += 3 + object.bookmarks.length * 3;
+  {
+    for (var i = 0; i < object.bookmarks.length; i++) {
+      final value = object.bookmarks[i];
+      bytesCount += value.length * 3;
+    }
+  }
   {
     final value = object.contentHash;
     if (value != null) {
@@ -272,23 +284,24 @@ void _bookSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeString(offsets[0], object.author);
-  writer.writeString(offsets[1], object.contentHash);
-  writer.writeString(offsets[2], object.coverPath);
-  writer.writeDateTime(offsets[3], object.dateAdded);
-  writer.writeString(offsets[4], object.filePath);
-  writer.writeString(offsets[5], object.genre);
-  writer.writeBool(offsets[6], object.isRead);
-  writer.writeString(offsets[7], object.language);
-  writer.writeString(offsets[8], object.lastLocation);
-  writer.writeDateTime(offsets[9], object.lastRead);
-  writer.writeDouble(offsets[10], object.progress);
-  writer.writeString(offsets[11], object.publisher);
-  writer.writeLong(offsets[12], object.readingTime);
-  writer.writeString(offsets[13], object.series);
-  writer.writeLong(offsets[14], object.seriesIndex);
-  writer.writeString(offsets[15], object.summary);
-  writer.writeStringList(offsets[16], object.tags);
-  writer.writeString(offsets[17], object.title);
+  writer.writeStringList(offsets[1], object.bookmarks);
+  writer.writeString(offsets[2], object.contentHash);
+  writer.writeString(offsets[3], object.coverPath);
+  writer.writeDateTime(offsets[4], object.dateAdded);
+  writer.writeString(offsets[5], object.filePath);
+  writer.writeString(offsets[6], object.genre);
+  writer.writeBool(offsets[7], object.isRead);
+  writer.writeString(offsets[8], object.language);
+  writer.writeString(offsets[9], object.lastLocation);
+  writer.writeDateTime(offsets[10], object.lastRead);
+  writer.writeDouble(offsets[11], object.progress);
+  writer.writeString(offsets[12], object.publisher);
+  writer.writeLong(offsets[13], object.readingTime);
+  writer.writeString(offsets[14], object.series);
+  writer.writeLong(offsets[15], object.seriesIndex);
+  writer.writeString(offsets[16], object.summary);
+  writer.writeStringList(offsets[17], object.tags);
+  writer.writeString(offsets[18], object.title);
 }
 
 Book _bookDeserialize(
@@ -299,24 +312,25 @@ Book _bookDeserialize(
 ) {
   final object = Book();
   object.author = reader.readStringOrNull(offsets[0]);
-  object.contentHash = reader.readStringOrNull(offsets[1]);
-  object.coverPath = reader.readStringOrNull(offsets[2]);
-  object.dateAdded = reader.readDateTimeOrNull(offsets[3]);
-  object.filePath = reader.readString(offsets[4]);
-  object.genre = reader.readStringOrNull(offsets[5]);
+  object.bookmarks = reader.readStringList(offsets[1]) ?? [];
+  object.contentHash = reader.readStringOrNull(offsets[2]);
+  object.coverPath = reader.readStringOrNull(offsets[3]);
+  object.dateAdded = reader.readDateTimeOrNull(offsets[4]);
+  object.filePath = reader.readString(offsets[5]);
+  object.genre = reader.readStringOrNull(offsets[6]);
   object.id = id;
-  object.isRead = reader.readBool(offsets[6]);
-  object.language = reader.readStringOrNull(offsets[7]);
-  object.lastLocation = reader.readStringOrNull(offsets[8]);
-  object.lastRead = reader.readDateTimeOrNull(offsets[9]);
-  object.progress = reader.readDoubleOrNull(offsets[10]);
-  object.publisher = reader.readStringOrNull(offsets[11]);
-  object.readingTime = reader.readLong(offsets[12]);
-  object.series = reader.readStringOrNull(offsets[13]);
-  object.seriesIndex = reader.readLongOrNull(offsets[14]);
-  object.summary = reader.readStringOrNull(offsets[15]);
-  object.tags = reader.readStringList(offsets[16]);
-  object.title = reader.readString(offsets[17]);
+  object.isRead = reader.readBool(offsets[7]);
+  object.language = reader.readStringOrNull(offsets[8]);
+  object.lastLocation = reader.readStringOrNull(offsets[9]);
+  object.lastRead = reader.readDateTimeOrNull(offsets[10]);
+  object.progress = reader.readDoubleOrNull(offsets[11]);
+  object.publisher = reader.readStringOrNull(offsets[12]);
+  object.readingTime = reader.readLong(offsets[13]);
+  object.series = reader.readStringOrNull(offsets[14]);
+  object.seriesIndex = reader.readLongOrNull(offsets[15]);
+  object.summary = reader.readStringOrNull(offsets[16]);
+  object.tags = reader.readStringList(offsets[17]);
+  object.title = reader.readString(offsets[18]);
   return object;
 }
 
@@ -330,38 +344,40 @@ P _bookDeserializeProp<P>(
     case 0:
       return (reader.readStringOrNull(offset)) as P;
     case 1:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readStringList(offset) ?? []) as P;
     case 2:
       return (reader.readStringOrNull(offset)) as P;
     case 3:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 4:
-      return (reader.readString(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 5:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 6:
-      return (reader.readBool(offset)) as P;
-    case 7:
       return (reader.readStringOrNull(offset)) as P;
+    case 7:
+      return (reader.readBool(offset)) as P;
     case 8:
       return (reader.readStringOrNull(offset)) as P;
     case 9:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 10:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 11:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 12:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 13:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 14:
-      return (reader.readLongOrNull(offset)) as P;
-    case 15:
       return (reader.readStringOrNull(offset)) as P;
+    case 15:
+      return (reader.readLongOrNull(offset)) as P;
     case 16:
-      return (reader.readStringList(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 17:
+      return (reader.readStringList(offset)) as P;
+    case 18:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1325,6 +1341,220 @@ extension BookQueryFilter on QueryBuilder<Book, Book, QFilterCondition> {
         property: r'author',
         value: '',
       ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'bookmarks',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'bookmarks',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'bookmarks',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'bookmarks',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'bookmarks',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'bookmarks',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'bookmarks',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'bookmarks',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'bookmarks',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'bookmarks',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksLengthEqualTo(
+      int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'bookmarks',
+        length,
+        true,
+        length,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'bookmarks',
+        0,
+        true,
+        0,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'bookmarks',
+        0,
+        false,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksLengthLessThan(
+    int length, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'bookmarks',
+        0,
+        true,
+        length,
+        include,
+      );
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksLengthGreaterThan(
+    int length, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'bookmarks',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> bookmarksLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'bookmarks',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
     });
   }
 
@@ -3812,6 +4042,12 @@ extension BookQueryWhereDistinct on QueryBuilder<Book, Book, QDistinct> {
     });
   }
 
+  QueryBuilder<Book, Book, QDistinct> distinctByBookmarks() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'bookmarks');
+    });
+  }
+
   QueryBuilder<Book, Book, QDistinct> distinctByContentHash(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -3935,6 +4171,12 @@ extension BookQueryProperty on QueryBuilder<Book, Book, QQueryProperty> {
   QueryBuilder<Book, String?, QQueryOperations> authorProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'author');
+    });
+  }
+
+  QueryBuilder<Book, List<String>, QQueryOperations> bookmarksProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'bookmarks');
     });
   }
 

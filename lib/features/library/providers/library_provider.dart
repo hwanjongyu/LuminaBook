@@ -43,6 +43,44 @@ class Library extends _$Library {
     });
     // Optional: refresh local state if needed
   }
+
+  Future<void> toggleReadStatus(Book book) async {
+    final databaseService = await ref.read(databaseServiceProvider.future);
+    await databaseService.writeTxn(() async {
+      final existingBook = await databaseService.books.get(book.id);
+      if (existingBook != null) {
+        existingBook.isRead = !existingBook.isRead;
+        await databaseService.books.put(existingBook);
+      }
+    });
+    refresh();
+  }
+
+  Future<void> toggleBookmark(Book book, String cfi) async {
+    final databaseService = await ref.read(databaseServiceProvider.future);
+    await databaseService.writeTxn(() async {
+      final existingBook = await databaseService.books.get(book.id);
+      if (existingBook != null) {
+        final bookmarks = List<String>.from(existingBook.bookmarks);
+        if (bookmarks.contains(cfi)) {
+          bookmarks.remove(cfi);
+        } else {
+          bookmarks.add(cfi);
+        }
+        existingBook.bookmarks = bookmarks;
+        await databaseService.books.put(existingBook);
+      }
+    });
+    refresh();
+  }
+
+  Future<void> removeBook(int id) async {
+    final databaseService = await ref.read(databaseServiceProvider.future);
+    await databaseService.writeTxn(() async {
+      await databaseService.books.delete(id);
+    });
+    refresh();
+  }
 }
 
 @riverpod

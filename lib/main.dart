@@ -1167,6 +1167,24 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
               onPressed: _handleClose,
             ),
             actions: [
+              Consumer(
+                builder: (context, ref, child) {
+                  final libraryAsync = ref.watch(libraryProvider);
+                  final book = libraryAsync.valueOrNull?.firstWhere((b) => b.id == widget.book.id);
+                  final currentCfi = _epubController.generateEpubCfi();
+                  final isBookmarked = currentCfi != null && (book?.bookmarks.contains(currentCfi) ?? false);
+
+                  return IconButton(
+                    icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
+                    onPressed: () {
+                      final cfi = _epubController.generateEpubCfi();
+                      if (cfi != null) {
+                        ref.read(libraryProvider.notifier).toggleBookmark(widget.book, cfi);
+                      }
+                    },
+                  );
+                },
+              ),
               IconButton(
                 icon: const Icon(Icons.text_format),
                 onPressed: () {
@@ -1182,8 +1200,28 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
             ],
           ),
           endDrawer: Drawer(
-            child: EpubViewTableOfContents(
-              controller: _epubController,
+            child: DefaultTabController(
+              length: 2,
+              child: Column(
+                children: [
+                  const TabBar(
+                    tabs: [
+                      Tab(text: 'Contents'),
+                      Tab(text: 'Bookmarks'),
+                    ],
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        EpubViewTableOfContents(
+                          controller: _epubController,
+                        ),
+                        _buildBookmarksTab(context, ref),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           body: Consumer(
@@ -1230,6 +1268,46 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
             },
           ),
         );
+  }
+
+  Widget _buildBookmarksTab(BuildContext context, WidgetRef ref) {
+    final libraryAsync = ref.watch(libraryProvider);
+    final book = libraryAsync.valueOrNull?.firstWhere((b) => b.id == widget.book.id);
+    final theme = Theme.of(context);
+
+    if (book == null || book.bookmarks.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.bookmark_border, size: 48, color: theme.colorScheme.outline),
+            const SizedBox(height: 16),
+            const Text('No bookmarks added yet.'),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      itemCount: book.bookmarks.length,
+      itemBuilder: (context, index) {
+        final cfi = book.bookmarks[index];
+        return ListTile(
+          title: Text('Bookmark ${index + 1}'),
+          subtitle: Text(cfi, maxLines: 1, overflow: TextOverflow.ellipsis),
+          onTap: () {
+            _epubController.gotoEpubCfi(cfi);
+            Navigator.of(context).pop(); // Close drawer
+          },
+          trailing: IconButton(
+            icon: const Icon(Icons.delete_outline, size: 20),
+            onPressed: () {
+              ref.read(libraryProvider.notifier).toggleBookmark(widget.book, cfi);
+            },
+          ),
+        );
+      },
+    );
   }
 
   void _saveProgress(String? cfi) {

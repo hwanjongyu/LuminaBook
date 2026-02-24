@@ -41,6 +41,8 @@ class Book {
   // Metadata tags
   List<String>? tags;
 
+  List<String> bookmarks = [];
+
   @Index(type: IndexType.value)
   String? contentHash;
 
