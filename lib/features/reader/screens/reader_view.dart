@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
+import 'package:lumina_book/features/reader/providers/reader_provider.dart';
 
 enum ReaderTheme { light, sepia, dark }
 
@@ -23,23 +24,27 @@ class ReaderView extends ConsumerStatefulWidget {
 class _ReaderViewState extends ConsumerState<ReaderView> {
   late EpubController _epubController;
   Timer? _autoSaveTimer;
-  DateTime? _lastSaveTime;
-  DateTime? _sessionStartTime;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
     super.initState();
-    _sessionStartTime = DateTime.now();
+    
     _epubController = EpubController(
       document: EpubDocument.openFile(File(widget.book.filePath)),
       epubCfi: widget.book.lastLocation,
     );
 
-    // Auto-save every 10 seconds
+    // 세션 시작 (비즈니스 로직 분리)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(readerNotifierProvider.notifier).startSession(widget.book);
+    });
+
+    // Auto-save every 10 seconds (CFI를 가져오기 위해 위젯에 유지)
     _autoSaveTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
       if (mounted) {
-        _saveProgress(_epubController.generateEpubCfi());
+        final cfi = _epubController.generateEpubCfi();
+        ref.read(readerNotifierProvider.notifier).saveProgress(cfi);
       }
     });
   }
@@ -53,12 +58,8 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
 
   void _handleClose() {
     final cfi = _epubController.generateEpubCfi();
-    _saveProgress(cfi);
+    ref.read(readerNotifierProvider.notifier).endSession(cfi);
     Navigator.of(context).pop();
-    
-    // Delay clearing selected book to allow transition to finish
-    // 이 부분은 나중에 selectedBookProvider를 관리하는 곳에서 처리해야 하므로 일단 유지
-    // Future.delayed(const Duration(milliseconds: 300), ...)
   }
 
   @override
@@ -223,25 +224,6 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
           ),
         );
       },
-    );
-  }
-
-  void _saveProgress(String? cfi) {
-    if (cfi == null && _sessionStartTime == null) return;
-    
-    final now = DateTime.now();
-    
-    int timeDelta = 0;
-    if (_sessionStartTime != null) {
-      timeDelta = now.difference(_sessionStartTime!).inSeconds;
-      _sessionStartTime = now;
-    }
-
-    _lastSaveTime = now;
-    ref.read(libraryProvider.notifier).updateBookProgress(
-      widget.book,
-      lastLocation: cfi,
-      timeDelta: timeDelta,
     );
   }
 

@@ -95,7 +95,7 @@ final libraryPathsProvider =
 );
 
 typedef LibraryPathsRef = AutoDisposeFutureProviderRef<List<LibraryPath>>;
-String _$libraryHash() => r'2cff1ebf21bf81ee0fd61db952e900a568df545a';
+String _$libraryHash() => r'27d4f0a6bdda7ad833c03ca17340d929e6076437';
 
 /// See also [Library].
 @ProviderFor(Library)
