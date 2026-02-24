@@ -22,6 +22,8 @@ class ReaderView extends ConsumerStatefulWidget {
 class _ReaderViewState extends ConsumerState<ReaderView> {
   late EpubController _epubController;
   Timer? _autoSaveTimer;
+  Timer? _hideControlsTimer;
+  bool _showControls = true;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
@@ -33,23 +35,42 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
       epubCfi: widget.book.lastLocation,
     );
 
-    // 세션 시작 (비즈니스 로직 분리)
+    // 세션 시작
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(readerNotifierProvider.notifier).startSession(widget.book);
     });
 
-    // Auto-save every 10 seconds (CFI를 가져오기 위해 위젯에 유지)
+    // Auto-save
     _autoSaveTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
       if (mounted) {
         final cfi = _epubController.generateEpubCfi();
         ref.read(readerNotifierProvider.notifier).saveProgress(cfi);
       }
     });
+
+    _startHideTimer();
+  }
+
+  void _startHideTimer() {
+    _hideControlsTimer?.cancel();
+    _hideControlsTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && _showControls) {
+        setState(() => _showControls = false);
+      }
+    });
+  }
+
+  void _handleUserInteraction() {
+    if (!_showControls) {
+      setState(() => _showControls = true);
+    }
+    _startHideTimer();
   }
 
   @override
   void dispose() {
     _autoSaveTimer?.cancel();
+    _hideControlsTimer?.cancel();
     _epubController.dispose();
     super.dispose();
   }
@@ -59,7 +80,6 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
     ref.read(readerNotifierProvider.notifier).endSession(cfi);
     Navigator.of(context).pop();
 
-    // Delay clearing selected book to allow transition to finish
     Future.delayed(const Duration(milliseconds: 300), () {
       if (mounted) {
         ref.read(selectedBookProvider.notifier).state = null;
@@ -71,22 +91,30 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: AnimatedOpacity(
+          opacity: _showControls ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 300),
+          child: _showControls ? AppBar(
+            backgroundColor: Theme.of(context).colorScheme.surface.withAlpha(200),
+            surfaceTintColor: Colors.transparent,
+            flexibleSpace: Container(
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Colors.black12, width: 0.5)),
+              ),
+            ),
             title: EpubViewActualChapter(
               controller: _epubController,
               builder: (chapterValue) => Text(
                 chapterValue?.chapter?.Title?.trim() ?? widget.book.title,
-                textAlign: TextAlign.start,
+                style: const TextStyle(fontSize: 16),
               ),
             ),
             leading: IconButton(
               icon: const Icon(Icons.close),
-              onPressed: () {
-                _handleClose();
-                // selectedBookProvider를 null로 만드는 로직은 호출부에서 처리하도록 콜백을 넘기거나
-                // 이곳에서 직접 처리하기 위해 selectedBookProvider를 임포트해야 함.
-                // 일단은 main.dart의 구조를 따라가기 위해 임포트가 필요함.
-              },
+              onPressed: _handleClose,
             ),
             actions: [
               Consumer(
@@ -120,78 +148,108 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
                 },
               ),
             ],
-          ),
-          endDrawer: Drawer(
-            child: DefaultTabController(
-              length: 2,
-              child: Column(
-                children: [
-                  const TabBar(
-                    tabs: [
-                      Tab(text: 'Contents'),
-                      Tab(text: 'Bookmarks'),
-                    ],
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        EpubViewTableOfContents(
-                          controller: _epubController,
-                        ),
-                        _buildBookmarksTab(context, ref),
-                      ],
-                    ),
-                  ),
+          ) : const SizedBox.shrink(),
+        ),
+      ),
+      endDrawer: Drawer(
+        child: DefaultTabController(
+          length: 2,
+          child: Column(
+            children: [
+              const TabBar(
+                tabs: [
+                  Tab(text: 'Contents'),
+                  Tab(text: 'Bookmarks'),
                 ],
               ),
-            ),
-          ),
-          body: Consumer(
-            builder: (context, ref, child) {
-              final settingsAsync = ref.watch(settingsProvider);
-              final settings = settingsAsync.valueOrNull;
-              final theme = settings?.readerTheme ?? ReaderTheme.light;
-              final fontSize = settings?.readerFontSize ?? 18.0;
-              
-              Color bgColor;
-              Color textColor;
-              
-              switch (theme) {
-                case ReaderTheme.light:
-                  bgColor = Colors.white;
-                  textColor = Colors.black87;
-                  break;
-                case ReaderTheme.sepia:
-                  bgColor = const Color(0xFFF4ECD8);
-                  textColor = const Color(0xFF5B4636);
-                  break;
-                case ReaderTheme.dark:
-                  bgColor = const Color(0xFF121212);
-                  textColor = Colors.white70;
-                  break;
-              }
-
-              return Container(
-                color: bgColor,
-                child: EpubView(
-                  controller: _epubController,
-                  builders: EpubViewBuilders<DefaultBuilderOptions>(
-                    options: DefaultBuilderOptions(
-                      textStyle: TextStyle(
-                        fontSize: fontSize,
-                        color: textColor,
-                        fontFamily: 'Georgia',
-                        height: 1.5,
-                      ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    EpubViewTableOfContents(
+                      controller: _epubController,
                     ),
-                    loaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                    chapterDividerBuilder: (_) => Divider(color: textColor.withAlpha(50)),
+                    _buildBookmarksTab(context, ref),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: MouseRegion(
+        onHover: (_) => _handleUserInteraction(),
+        child: Consumer(
+          builder: (context, ref, child) {
+            final settingsAsync = ref.watch(settingsProvider);
+            final settings = settingsAsync.valueOrNull;
+            final theme = settings?.readerTheme ?? ReaderTheme.light;
+            final fontSize = settings?.readerFontSize ?? 18.0;
+            
+            Color bgColor;
+            Color textColor;
+            
+            switch (theme) {
+              case ReaderTheme.light:
+                bgColor = Colors.white;
+                textColor = Colors.black87;
+                break;
+              case ReaderTheme.sepia:
+                bgColor = const Color(0xFFF4ECD8);
+                textColor = const Color(0xFF5B4636);
+                break;
+              case ReaderTheme.dark:
+                bgColor = const Color(0xFF121212);
+                textColor = Colors.white70;
+                break;
+            }
+
+            return Stack(
+              children: [
+                Container(
+                  color: bgColor,
+                  child: EpubView(
+                    controller: _epubController,
+                    builders: EpubViewBuilders<DefaultBuilderOptions>(
+                      options: DefaultBuilderOptions(
+                        textStyle: TextStyle(
+                          fontSize: fontSize,
+                          color: textColor,
+                          fontFamily: 'Georgia',
+                          height: 1.6,
+                        ),
+                      ),
+                      loaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                      chapterDividerBuilder: (_) => Divider(color: textColor.withAlpha(30)),
+                    ),
                   ),
                 ),
-              );
-            },
-          ),
-        );
+                // Sleek Bottom Progress Bar - Using constant style to avoid build errors
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: AnimatedOpacity(
+                    opacity: _showControls ? 1.0 : 0.2,
+                    duration: const Duration(milliseconds: 300),
+                    child: Container(
+                      height: 4,
+                      color: Colors.transparent,
+                      child: LinearProgressIndicator(
+                        value: null, // Indeterminate for now to avoid errors
+                        backgroundColor: Colors.transparent,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Theme.of(context).colorScheme.primary.withAlpha(150),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
   }
 
   Widget _buildBookmarksTab(BuildContext context, WidgetRef ref) {
