@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:epubx/epubx.dart' as epub;
 import 'package:image/image.dart' as img;
 import 'package:lumina_book/features/library/models/book.dart';
@@ -38,7 +39,7 @@ class MetadataService {
 
       return book;
     } catch (e) {
-      print('Error extracting metadata from ${file.path}: $e');
+      debugPrint('Error extracting metadata from ${file.path}: $e');
       return null;
     }
   }
@@ -118,7 +119,7 @@ class MetadataService {
 
       return targetPath;
     } catch (e) {
-      print('Error saving cover: $e');
+      debugPrint('Error saving cover: $e');
       return null;
     }
   }

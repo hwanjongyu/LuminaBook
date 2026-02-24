@@ -11,7 +11,6 @@ class Library extends _$Library {
   @override
   Future<List<Book>> build() async {
     final databaseService = await ref.watch(databaseServiceProvider.future);
-    final isar = databaseService; // Wait, databaseServiceProvider.future returns the Isar instance from build()
     
     // In our database_service.dart, build returns Future<Isar>
     // So watching databaseServiceProvider.future gives us the Isar instance.

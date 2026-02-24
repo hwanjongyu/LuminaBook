@@ -8,7 +8,6 @@ import 'package:lumina_book/core/theme/app_theme.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
 import 'package:lumina_book/features/library/services/scanner_service.dart';
 import 'package:lumina_book/features/library/widgets/book_card.dart';
-import 'package:lumina_book/features/library/models/library_path.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/widgets/series_stack.dart';
 import 'dart:async';
@@ -146,11 +145,6 @@ class MainLayout extends ConsumerWidget {
                     final progress = ref.watch(scannerServiceProvider);
                     if (!progress.isScanning && progress.processedFiles == 0) return const SizedBox.shrink();
                     
-                    // Show for a few seconds after completion
-                    if (!progress.isScanning && progress.processedFiles > 0 && progress.processedFiles == progress.totalFiles) {
-                       // We could use a timer to hide it, but for now let's just show it while scanning.
-                    }
-
                     if (!progress.isScanning) return const SizedBox.shrink();
                     
                     final theme = Theme.of(context);
@@ -250,7 +244,6 @@ class LibraryView extends ConsumerWidget {
       return _buildSeriesView(context, ref);
     }
 
-    final libraryAsync = ref.watch(libraryProvider);
     return Container(
       color: theme.colorScheme.surface,
       child: Column(
@@ -566,10 +559,9 @@ class StatsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final libraryAsync = ref.watch(libraryProvider);
     final theme = Theme.of(context);
 
-    return libraryAsync.when(
+    return ref.watch(libraryProvider).when(
       data: (books) {
         final totalSeconds = books.fold<int>(0, (sum, book) => sum + book.readingTime);
         final totalBooks = books.length;
@@ -653,7 +645,7 @@ class StatsView extends ConsumerWidget {
                       ),
                     ),
                   );
-                }).toList(),
+                }),
               ],
             ],
           ),
@@ -862,12 +854,6 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
       _sessionStartTime = now;
     }
 
-    // Throttle CFI saves to once every 5 seconds
-    if (_lastSaveTime != null && now.difference(_lastSaveTime!).inSeconds < 5 && cfi != null) {
-      // If we are just saving time delta, we might want to still push to DB
-      // but if called from auto-save (10s), this won't trigger.
-    }
-    
     _lastSaveTime = now;
     ref.read(libraryProvider.notifier).updateBookProgress(
       widget.book,
@@ -1159,7 +1145,6 @@ class SettingsPage extends ConsumerWidget {
                 if (confirm == true && context.mounted) {
                   await ref.read(databaseServiceProvider.notifier).clearAllData();
                   
-                  // Refresh all related providers
                   ref.invalidate(libraryProvider);
                   ref.invalidate(libraryPathsProvider);
                   
