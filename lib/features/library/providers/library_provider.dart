@@ -1,6 +1,7 @@
 import 'package:isar/isar.dart';
 import 'package:lumina_book/core/database/database_service.dart';
 import 'package:lumina_book/features/library/models/book.dart';
+import 'package:lumina_book/features/library/models/library_path.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'library_provider.g.dart';
@@ -126,4 +127,9 @@ Future<List<Book>> filteredBooks(FilteredBooksRef ref) async {
     },
     orElse: () => [],
   );
+}
+@riverpod
+Future<List<LibraryPath>> libraryPaths(LibraryPathsRef ref) async {
+  final databaseService = await ref.watch(databaseServiceProvider.future);
+  return await databaseService.libraryPaths.where().findAll();
 }

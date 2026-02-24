@@ -50,6 +50,21 @@ final filteredBooksProvider = AutoDisposeFutureProvider<List<Book>>.internal(
 );
 
 typedef FilteredBooksRef = AutoDisposeFutureProviderRef<List<Book>>;
+String _$libraryPathsHash() => r'913c0ed6b222eea281bcee0c2b8cb3e95a161dad';
+
+/// See also [libraryPaths].
+@ProviderFor(libraryPaths)
+final libraryPathsProvider =
+    AutoDisposeFutureProvider<List<LibraryPath>>.internal(
+  libraryPaths,
+  name: r'libraryPathsProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$libraryPathsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef LibraryPathsRef = AutoDisposeFutureProviderRef<List<LibraryPath>>;
 String _$libraryHash() => r'3523cceaad4a04365154212055fbbe6814c60501';
 
 /// See also [Library].

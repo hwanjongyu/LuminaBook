@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:isar/isar.dart';
 import 'package:lumina_book/core/database/database_service.dart';
 import 'package:lumina_book/features/library/models/book.dart';
+import 'package:lumina_book/features/library/models/library_path.dart';
 import 'package:lumina_book/features/library/services/metadata_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -13,12 +14,44 @@ class ScannerService extends _$ScannerService {
   @override
   void build() {}
 
+  Future<void> registerPath(String folderPath) async {
+    final databaseService = await ref.read(databaseServiceProvider.future);
+    
+    // Check if path already exists
+    final existing = await databaseService.libraryPaths.where().pathEqualTo(folderPath).findFirst();
+    if (existing != null) return;
+
+    final newPath = LibraryPath()..path = folderPath;
+    await databaseService.writeTxn(() async {
+      await databaseService.libraryPaths.put(newPath);
+    });
+
+    // Automatically scan after registering
+    await scanFolder(folderPath);
+  }
+
+  Future<void> removePath(int id) async {
+    final databaseService = await ref.read(databaseServiceProvider.future);
+    await databaseService.writeTxn(() async {
+      await databaseService.libraryPaths.delete(id);
+    });
+  }
+
   Future<void> scanFolder(String folderPath) async {
     final dir = Directory(folderPath);
     if (!await dir.exists()) return;
 
     final databaseService = await ref.read(databaseServiceProvider.future);
     
+    // Update lastScanned date if it's a registered path
+    final registeredPath = await databaseService.libraryPaths.where().pathEqualTo(folderPath).findFirst();
+    if (registeredPath != null) {
+      registeredPath.lastScanned = DateTime.now();
+      await databaseService.writeTxn(() async {
+        await databaseService.libraryPaths.put(registeredPath);
+      });
+    }
+
     // Sync scan
     final files = dir.listSync(recursive: true, followLinks: false);
     

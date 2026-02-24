@@ -7,6 +7,7 @@ import 'package:lumina_book/core/theme/app_theme.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
 import 'package:lumina_book/features/library/services/scanner_service.dart';
 import 'package:lumina_book/features/library/widgets/book_card.dart';
+import 'package:lumina_book/features/library/models/library_path.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/widgets/series_stack.dart';
 import 'dart:async';
@@ -975,15 +976,44 @@ class SettingsPage extends ConsumerWidget {
               onTap: () async {
                 String? selectedDirectory = await FilePicker.platform.getDirectoryPath();
                 if (selectedDirectory != null && context.mounted) {
-                  // Trigger scan
-                  await ref.read(scannerServiceProvider.notifier).scanFolder(selectedDirectory);
-                  // Refresh library
+                  await ref.read(scannerServiceProvider.notifier).registerPath(selectedDirectory);
                   if (context.mounted) {
                     ref.read(libraryProvider.notifier).refresh();
                   }
                 }
               },
             ),
+          ),
+          const SizedBox(height: 8),
+          Consumer(
+            builder: (context, ref, child) {
+              final pathsAsync = ref.watch(libraryPathsProvider);
+              return pathsAsync.when(
+                data: (paths) {
+                  if (paths.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    children: paths.map<Widget>((lp) => Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.folder),
+                        title: Text(lp.path),
+                        subtitle: lp.lastScanned != null 
+                          ? Text('Last scanned: ${lp.lastScanned.toString().split('.')[0]}')
+                          : const Text('Never scanned'),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline, color: Colors.red),
+                          onPressed: () async {
+                            await ref.read(scannerServiceProvider.notifier).removePath(lp.id);
+                            ref.invalidate(libraryPathsProvider);
+                          },
+                        ),
+                      ),
+                    )).toList(),
+                  );
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, stack) => Text('Error loading paths: $err'),
+              );
+            },
           ),
           const SizedBox(height: 32),
           Text(
