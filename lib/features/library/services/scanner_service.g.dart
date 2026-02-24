@@ -6,7 +6,7 @@ part of 'scanner_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$scannerServiceHash() => r'0b180ce6018f8eb56320a8db47d703031ecb1296';
+String _$scannerServiceHash() => r'46d3f4d2e12b4412504c521a3123a459974e357f';
 
 /// See also [ScannerService].
 @ProviderFor(ScannerService)

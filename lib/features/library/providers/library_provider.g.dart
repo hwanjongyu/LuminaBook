@@ -65,7 +65,7 @@ final recentBooksProvider = AutoDisposeFutureProvider<List<Book>>.internal(
 );
 
 typedef RecentBooksRef = AutoDisposeFutureProviderRef<List<Book>>;
-String _$filteredBooksHash() => r'2b250d6ae97be64d0a965cc51c64ef7ec425b05e';
+String _$filteredBooksHash() => r'861a33c2d03d7e1e041af62a86a2c7301ba2b160';
 
 /// See also [filteredBooks].
 @ProviderFor(filteredBooks)
@@ -95,7 +95,7 @@ final libraryPathsProvider =
 );
 
 typedef LibraryPathsRef = AutoDisposeFutureProviderRef<List<LibraryPath>>;
-String _$libraryHash() => r'27d4f0a6bdda7ad833c03ca17340d929e6076437';
+String _$libraryHash() => r'72b06b6b34b0c09f4454066738f38f4740239b44';
 
 /// See also [Library].
 @ProviderFor(Library)
@@ -141,5 +141,35 @@ final bookFilterStatusProvider =
 );
 
 typedef _$BookFilterStatus = AutoDisposeNotifier<BookFilter>;
+String _$bookSortStatusHash() => r'f43d5f62420c98668021a57f6413a749afeeca74';
+
+/// See also [BookSortStatus].
+@ProviderFor(BookSortStatus)
+final bookSortStatusProvider =
+    AutoDisposeNotifierProvider<BookSortStatus, BookSortOption>.internal(
+  BookSortStatus.new,
+  name: r'bookSortStatusProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$bookSortStatusHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$BookSortStatus = AutoDisposeNotifier<BookSortOption>;
+String _$gridSizeHash() => r'23bb2cb022531e3742663a2cce44402fea049e38';
+
+/// See also [GridSize].
+@ProviderFor(GridSize)
+final gridSizeProvider = AutoDisposeNotifierProvider<GridSize, double>.internal(
+  GridSize.new,
+  name: r'gridSizeProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$gridSizeHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$GridSize = AutoDisposeNotifier<double>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

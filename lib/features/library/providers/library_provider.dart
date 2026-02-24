@@ -190,34 +190,69 @@ class BookFilterStatus extends _$BookFilterStatus {
   void set(BookFilter filter) => state = filter;
 }
 
+enum BookSortOption { title, dateAdded, progress, author }
+
+@riverpod
+class BookSortStatus extends _$BookSortStatus {
+  @override
+  BookSortOption build() => BookSortOption.dateAdded;
+  void set(BookSortOption option) => state = option;
+}
+
+@riverpod
+class GridSize extends _$GridSize {
+  @override
+  double build() => 200.0; // Default maxCrossAxisExtent
+  void set(double size) => state = size;
+}
+
 @riverpod
 Future<List<Book>> filteredBooks(FilteredBooksRef ref) async {
   final query = ref.watch(searchQueryProvider).toLowerCase();
   final filter = ref.watch(bookFilterStatusProvider);
+  final sort = ref.watch(bookSortStatusProvider);
   final booksAsync = ref.watch(libraryProvider);
   
   return booksAsync.maybeWhen(
     data: (books) {
-      var filtered = books;
+      var filtered = List<Book>.from(books);
       
-      // Filter by status
+      // 1. Filter by status
       if (filter == BookFilter.unread) {
         filtered = filtered.where((b) => !b.isRead).toList();
       } else if (filter == BookFilter.read) {
         filtered = filtered.where((b) => b.isRead).toList();
       }
 
-      // Filter by query
-      if (query.isEmpty) return filtered;
+      // 2. Filter by query
+      if (query.isNotEmpty) {
+        filtered = filtered.where((book) {
+          final title = book.title.toLowerCase();
+          final author = book.author?.toLowerCase() ?? '';
+          final series = book.series?.toLowerCase() ?? '';
+          return title.contains(query) || 
+                 author.contains(query) || 
+                 series.contains(query);
+        }).toList();
+      }
+
+      // 3. Sort
+      switch (sort) {
+        case BookSortOption.title:
+          filtered.sort((a, b) => a.title.compareTo(b.title));
+          break;
+        case BookSortOption.author:
+          filtered.sort((a, b) => (a.author ?? '').compareTo(b.author ?? ''));
+          break;
+        case BookSortOption.dateAdded:
+          filtered.sort((a, b) => (b.dateAdded ?? DateTime(0)).compareTo(a.dateAdded ?? DateTime(0)));
+          break;
+        case BookSortOption.progress:
+          filtered.sort((a, b) => (b.progress ?? 0).compareTo(a.progress ?? 0));
+          break;
+      }
       
-      return filtered.where((book) {
-        final title = book.title.toLowerCase();
-        final author = book.author?.toLowerCase() ?? '';
-        final series = book.series?.toLowerCase() ?? '';
-        return title.contains(query) || 
-               author.contains(query) || 
-               series.contains(query);
-      }).toList();
+      return filtered;
     },
     orElse: () => [],
   );
