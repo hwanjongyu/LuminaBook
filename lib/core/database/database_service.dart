@@ -38,4 +38,11 @@ class DatabaseService extends _$DatabaseService {
   Future<List<Book>> getAllBooks() async {
     return await _isar.books.where().findAll();
   }
+
+  Future<void> clearAllData() async {
+    await _isar.writeTxn(() async {
+      await _isar.books.clear();
+      await _isar.libraryPaths.clear();
+    });
+  }
 }

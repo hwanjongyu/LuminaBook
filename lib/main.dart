@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lumina_book/core/database/database_service.dart';
 import 'package:lumina_book/core/theme/app_theme.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
 import 'package:lumina_book/features/library/services/scanner_service.dart';
@@ -1056,6 +1057,53 @@ class SettingsPage extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 32),
+          Text(
+            'Data Management',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.red),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.delete_forever, color: Colors.red),
+              title: const Text('Reset Database', style: TextStyle(color: Colors.red)),
+              subtitle: const Text('Remove all books and library folders'),
+              onTap: () async {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Reset Database?'),
+                    content: const Text('This will remove all added books and library folders. This action cannot be undone.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        style: TextButton.styleFrom(foregroundColor: Colors.red),
+                        child: const Text('Reset'),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirm == true && context.mounted) {
+                  await ref.read(databaseServiceProvider.notifier).clearAllData();
+                  
+                  // Refresh all related providers
+                  ref.invalidate(libraryProvider);
+                  ref.invalidate(libraryPathsProvider);
+                  
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Database has been reset')),
+                    );
+                  }
+                }
+              },
             ),
           ),
         ],
