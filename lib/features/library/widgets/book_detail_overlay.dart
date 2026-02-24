@@ -19,6 +19,8 @@ class BookDetailOverlay extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final screenSize = MediaQuery.of(context).size;
+    final isNarrow = screenSize.width < 900;
     
     return Material(
       color: Colors.black54,
@@ -29,9 +31,10 @@ class BookDetailOverlay extends ConsumerWidget {
           child: InkWell(
             onTap: () {}, // Catch taps to prevent closing
             overlayColor: WidgetStateProperty.all(Colors.transparent),
-            child: Container(
-              width: 800,
-              height: 500,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: isNarrow ? screenSize.width * 0.9 : 850,
+              height: isNarrow ? screenSize.height * 0.85 : 550,
               padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
@@ -44,107 +47,141 @@ class BookDetailOverlay extends ConsumerWidget {
                   ),
                 ],
               ),
-              child: Row(
-                children: [
-                  Hero(
-                    tag: 'book_cover_${book.id}',
-                    child: Container(
-                      width: 280,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(51),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: book.coverPath != null
-                          ? Image.file(
-                              File(book.coverPath!),
-                              fit: BoxFit.cover,
-                            )
-                          : Container(color: theme.colorScheme.primaryContainer),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          book.title,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          book.author ?? 'Unknown Author',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        if (book.summary != null) ...[
-                          Text(
-                            'Description',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Expanded(
-                            child: SingleChildScrollView(
-                              child: Text(
-                                book.summary!,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ] else
-                          const Spacer(),
-                        const SizedBox(height: 32),
-                        Row(
-                          children: [
-                            ElevatedButton.icon(
-                              onPressed: () {
-                                context.push('/reader', extra: book);
-                              },
-                              icon: const Icon(Icons.menu_book),
-                              label: const Text('Read Now'),
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            OutlinedButton(
-                              onPressed: onClose,
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                              child: const Text('Close'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              child: isNarrow 
+                ? _buildNarrowLayout(context, theme)
+                : _buildWideLayout(context, theme),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildWideLayout(BuildContext context, ThemeData theme) {
+    return Row(
+      children: [
+        _buildCover(theme, width: 300),
+        const SizedBox(width: 48),
+        Expanded(
+          child: _buildDetails(context, theme),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNarrowLayout(BuildContext context, ThemeData theme) {
+    return Column(
+      children: [
+        Expanded(
+          flex: 4,
+          child: _buildCover(theme),
+        ),
+        const SizedBox(height: 24),
+        Expanded(
+          flex: 6,
+          child: _buildDetails(context, theme),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCover(ThemeData theme, {double? width}) {
+    return Hero(
+      tag: 'book_cover_${book.id}',
+      child: Container(
+        width: width,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(51),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: book.coverPath != null
+            ? Image.file(
+                File(book.coverPath!),
+                fit: BoxFit.cover,
+              )
+            : Container(
+                color: theme.colorScheme.primaryContainer,
+                child: const Icon(Icons.book, size: 64),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildDetails(BuildContext context, ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          book.title,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          book.author ?? 'Unknown Author',
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+        const SizedBox(height: 24),
+        if (book.summary != null) ...[
+          Text(
+            'Description',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Text(
+                book.summary!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ] else
+          const Spacer(),
+        const SizedBox(height: 32),
+        Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            ElevatedButton.icon(
+              onPressed: () {
+                context.push('/reader', extra: book);
+              },
+              icon: const Icon(Icons.menu_book),
+              label: const Text('Read Now'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            OutlinedButton(
+              onPressed: onClose,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
