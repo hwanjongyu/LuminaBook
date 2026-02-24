@@ -35,7 +35,22 @@ final recentBooksProvider = AutoDisposeFutureProvider<List<Book>>.internal(
 );
 
 typedef RecentBooksRef = AutoDisposeFutureProviderRef<List<Book>>;
-String _$libraryHash() => r'faeec432a238079bc40c32cdf31e6aaed30090db';
+String _$filteredBooksHash() => r'2b250d6ae97be64d0a965cc51c64ef7ec425b05e';
+
+/// See also [filteredBooks].
+@ProviderFor(filteredBooks)
+final filteredBooksProvider = AutoDisposeFutureProvider<List<Book>>.internal(
+  filteredBooks,
+  name: r'filteredBooksProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$filteredBooksHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef FilteredBooksRef = AutoDisposeFutureProviderRef<List<Book>>;
+String _$libraryHash() => r'3523cceaad4a04365154212055fbbe6814c60501';
 
 /// See also [Library].
 @ProviderFor(Library)
@@ -50,5 +65,36 @@ final libraryProvider =
 );
 
 typedef _$Library = AutoDisposeAsyncNotifier<List<Book>>;
+String _$searchQueryHash() => r'2ab221c441fd042c8cbf58b17e7e766363f36b6f';
+
+/// See also [SearchQuery].
+@ProviderFor(SearchQuery)
+final searchQueryProvider =
+    AutoDisposeNotifierProvider<SearchQuery, String>.internal(
+  SearchQuery.new,
+  name: r'searchQueryProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$searchQueryHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$SearchQuery = AutoDisposeNotifier<String>;
+String _$bookFilterStatusHash() => r'b549908528beffa2fc071084f67ff8b1e66e2607';
+
+/// See also [BookFilterStatus].
+@ProviderFor(BookFilterStatus)
+final bookFilterStatusProvider =
+    AutoDisposeNotifierProvider<BookFilterStatus, BookFilter>.internal(
+  BookFilterStatus.new,
+  name: r'bookFilterStatusProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$bookFilterStatusHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$BookFilterStatus = AutoDisposeNotifier<BookFilter>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

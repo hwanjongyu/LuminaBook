@@ -197,6 +197,24 @@ class LibraryView extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
+                Container(
+                  width: 300,
+                  height: 45,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: TextField(
+                    onChanged: (value) => ref.read(searchQueryProvider.notifier).set(value),
+                    decoration: InputDecoration(
+                      hintText: 'Search title, author, series...',
+                      prefixIcon: const Icon(Icons.search),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
                 IconButton(
                   icon: const Icon(Icons.refresh),
                   onPressed: () => ref.read(libraryProvider.notifier).refresh(),
@@ -204,79 +222,131 @@ class LibraryView extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Row(
+              children: [
+                _FilterChip(label: 'All', filter: BookFilter.all),
+                const SizedBox(width: 12),
+                _FilterChip(label: 'Unread', filter: BookFilter.unread),
+                const SizedBox(width: 12),
+                _FilterChip(label: 'Read', filter: BookFilter.read),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           Expanded(
-            child: libraryAsync.when(
-              data: (books) {
-                if (books.isEmpty) {
-                  return const EmptyLibraryMessage();
-                }
+            child: Consumer(
+              builder: (context, ref, child) {
+                final query = ref.watch(searchQueryProvider);
+                final filteredBooksAsync = ref.watch(filteredBooksProvider);
 
-                final recentBooksList = ref.watch(recentBooksProvider).valueOrNull ?? [];
-
-                return ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-                  children: [
-                    if (recentBooksList.isNotEmpty) ...[
-                      Text(
-                        'Continue Reading',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
+                return filteredBooksAsync.when(
+                  data: (books) {
+                    if (books.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.search_off, size: 64, color: theme.colorScheme.outline),
+                            const SizedBox(height: 16),
+                            Text(
+                              query.isEmpty ? 'Your library is empty' : 'No books found for "$query"',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 240,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: recentBooksList.length,
-                          separatorBuilder: (context, index) => const SizedBox(width: 24),
+                      );
+                    }
+
+                    if (query.isNotEmpty) {
+                      return GridView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 200,
+                          childAspectRatio: 0.65,
+                          crossAxisSpacing: 24,
+                          mainAxisSpacing: 32,
+                        ),
+                        itemCount: books.length,
+                        itemBuilder: (context, index) {
+                          final book = books[index];
+                          return BookCard(
+                            book: book,
+                            onTap: () => ref.read(selectedBookProvider.notifier).state = book,
+                          );
+                        },
+                      );
+                    }
+
+                    final recentBooksList = ref.watch(recentBooksProvider).valueOrNull ?? [];
+
+                    return ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                      children: [
+                        if (recentBooksList.isNotEmpty) ...[
+                          Text(
+                            'Continue Reading',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            height: 240,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: recentBooksList.length,
+                              separatorBuilder: (context, index) => const SizedBox(width: 24),
+                              itemBuilder: (context, index) {
+                                final book = recentBooksList[index];
+                                return SizedBox(
+                                  width: 140,
+                                  child: BookCard(
+                                    book: book,
+                                    onTap: () => ref.read(selectedBookProvider.notifier).state = book,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 48),
+                        ],
+                        Text(
+                          'All Books',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 200,
+                            childAspectRatio: 0.65,
+                            crossAxisSpacing: 24,
+                            mainAxisSpacing: 32,
+                          ),
+                          itemCount: books.length,
                           itemBuilder: (context, index) {
-                            final book = recentBooksList[index];
-                            return SizedBox(
-                              width: 140,
-                              child: BookCard(
-                                book: book,
-                                onTap: () => ref.read(selectedBookProvider.notifier).state = book,
-                              ),
+                            final book = books[index];
+                            return BookCard(
+                              book: book,
+                              onTap: () {
+                                ref.read(selectedBookProvider.notifier).state = book;
+                              },
                             );
                           },
                         ),
-                      ),
-                      const SizedBox(height: 48),
-                    ],
-                    Text(
-                      'All Books',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 200,
-                        childAspectRatio: 0.65,
-                        crossAxisSpacing: 24,
-                        mainAxisSpacing: 32,
-                      ),
-                      itemCount: books.length,
-                      itemBuilder: (context, index) {
-                        final book = books[index];
-                        return BookCard(
-                          book: book,
-                          onTap: () {
-                            ref.read(selectedBookProvider.notifier).state = book;
-                          },
-                        );
-                      },
-                    ),
-                  ],
+                      ],
+                    );
+                  },
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (err, stack) => Center(child: Text('Error: $err')),
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error: $err')),
             ),
           ),
         ],
@@ -989,6 +1059,35 @@ class SidebarItem extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FilterChip extends ConsumerWidget {
+  final String label;
+  final BookFilter filter;
+
+  const _FilterChip({required this.label, required this.filter});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentFilter = ref.watch(bookFilterStatusProvider);
+    final isSelected = currentFilter == filter;
+    final theme = Theme.of(context);
+
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (selected) {
+        if (selected) {
+          ref.read(bookFilterStatusProvider.notifier).set(filter);
+        }
+      },
+      selectedColor: theme.colorScheme.primaryContainer,
+      labelStyle: TextStyle(
+        color: isSelected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
     );
   }

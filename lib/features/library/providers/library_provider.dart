@@ -78,3 +78,52 @@ Future<List<Book>> recentBooks(RecentBooksRef ref) async {
     orElse: () => [],
   );
 }
+
+@riverpod
+class SearchQuery extends _$SearchQuery {
+  @override
+  String build() => '';
+  void set(String query) => state = query;
+}
+
+enum BookFilter { all, unread, read }
+
+@riverpod
+class BookFilterStatus extends _$BookFilterStatus {
+  @override
+  BookFilter build() => BookFilter.all;
+  void set(BookFilter filter) => state = filter;
+}
+
+@riverpod
+Future<List<Book>> filteredBooks(FilteredBooksRef ref) async {
+  final query = ref.watch(searchQueryProvider).toLowerCase();
+  final filter = ref.watch(bookFilterStatusProvider);
+  final booksAsync = ref.watch(libraryProvider);
+  
+  return booksAsync.maybeWhen(
+    data: (books) {
+      var filtered = books;
+      
+      // Filter by status
+      if (filter == BookFilter.unread) {
+        filtered = filtered.where((b) => !b.isRead).toList();
+      } else if (filter == BookFilter.read) {
+        filtered = filtered.where((b) => b.isRead).toList();
+      }
+
+      // Filter by query
+      if (query.isEmpty) return filtered;
+      
+      return filtered.where((book) {
+        final title = book.title.toLowerCase();
+        final author = book.author?.toLowerCase() ?? '';
+        final series = book.series?.toLowerCase() ?? '';
+        return title.contains(query) || 
+               author.contains(query) || 
+               series.contains(query);
+      }).toList();
+    },
+    orElse: () => [],
+  );
+}
