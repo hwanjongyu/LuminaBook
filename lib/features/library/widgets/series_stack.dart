@@ -156,14 +156,62 @@ class _PositionedCover extends StatelessWidget {
   }
 
   Widget _placeholder(ThemeData theme) {
+    // Generate a consistent color based on the title
+    final hash = book.title.hashCode;
+    final hue = (hash % 360).toDouble();
+    final color = HSVColor.fromAHSV(1.0, hue, 0.4, 0.6).toColor();
+    final secondaryColor = HSVColor.fromAHSV(1.0, (hue + 40) % 360, 0.5, 0.4).toColor();
+
     return Container(
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(
-          Icons.book,
-          size: 48,
-          color: theme.colorScheme.primary.withAlpha(128),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color, secondaryColor],
         ),
+      ),
+      padding: const EdgeInsets.all(12),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -15,
+            bottom: -15,
+            child: Opacity(
+              opacity: 0.1,
+              child: Icon(
+                Icons.menu_book,
+                size: 100,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              Text(
+                book.title.toUpperCase(),
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  fontFamily: 'Georgia',
+                  letterSpacing: 1.1,
+                  height: 1.1,
+                  shadows: [
+                    Shadow(
+                      color: Colors.black26,
+                      offset: Offset(0, 1),
+                      blurRadius: 2,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

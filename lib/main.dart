@@ -67,6 +67,7 @@ final readerThemeProvider = StateProvider<ReaderTheme>((ref) => ReaderTheme.ligh
 
 final readerFontSizeProvider = StateProvider<double>((ref) => 18.0);
 
+
 class MainLayout extends ConsumerWidget {
   const MainLayout({super.key});
 
@@ -200,24 +201,68 @@ class LibraryView extends ConsumerWidget {
                 if (books.isEmpty) {
                   return const EmptyLibraryMessage();
                 }
-                return GridView.builder(
+
+                final recentBooksList = ref.watch(recentBooksProvider).valueOrNull ?? [];
+
+                return ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 200,
-                    childAspectRatio: 0.65,
-                    crossAxisSpacing: 24,
-                    mainAxisSpacing: 32,
-                  ),
-                  itemCount: books.length,
-                  itemBuilder: (context, index) {
-                    final book = books[index];
-                    return BookCard(
-                      book: book,
-                      onTap: () {
-                        ref.read(selectedBookProvider.notifier).state = book;
+                  children: [
+                    if (recentBooksList.isNotEmpty) ...[
+                      Text(
+                        'Continue Reading',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 240,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: recentBooksList.length,
+                          separatorBuilder: (context, index) => const SizedBox(width: 24),
+                          itemBuilder: (context, index) {
+                            final book = recentBooksList[index];
+                            return SizedBox(
+                              width: 140,
+                              child: BookCard(
+                                book: book,
+                                onTap: () => ref.read(selectedBookProvider.notifier).state = book,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 48),
+                    ],
+                    Text(
+                      'All Books',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 200,
+                        childAspectRatio: 0.65,
+                        crossAxisSpacing: 24,
+                        mainAxisSpacing: 32,
+                      ),
+                      itemCount: books.length,
+                      itemBuilder: (context, index) {
+                        final book = books[index];
+                        return BookCard(
+                          book: book,
+                          onTap: () {
+                            ref.read(selectedBookProvider.notifier).state = book;
+                          },
+                        );
                       },
-                    );
-                  },
+                    ),
+                  ],
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -378,6 +423,7 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
   late EpubController _epubController;
   Timer? _autoSaveTimer;
   DateTime? _lastSaveTime;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
@@ -411,6 +457,7 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: _scaffoldKey,
       appBar: AppBar(
             title: EpubViewActualChapter(
               controller: _epubController,
@@ -433,7 +480,7 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
               IconButton(
                 icon: const Icon(Icons.menu),
                 onPressed: () {
-                  Scaffold.of(context).openEndDrawer();
+                  _scaffoldKey.currentState?.openEndDrawer();
                 },
               ),
             ],

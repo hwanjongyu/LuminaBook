@@ -21,7 +21,21 @@ final seriesGroupsProvider =
 );
 
 typedef SeriesGroupsRef = AutoDisposeFutureProviderRef<Map<String, List<Book>>>;
-String _$libraryHash() => r'46114a393583f1a745bbd08aaa32537c026ed267';
+String _$recentBooksHash() => r'950f922a667cf1b7c17e14bd6a469a55616f9f6a';
+
+/// See also [recentBooks].
+@ProviderFor(recentBooks)
+final recentBooksProvider = AutoDisposeFutureProvider<List<Book>>.internal(
+  recentBooks,
+  name: r'recentBooksProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$recentBooksHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef RecentBooksRef = AutoDisposeFutureProviderRef<List<Book>>;
+String _$libraryHash() => r'faeec432a238079bc40c32cdf31e6aaed30090db';
 
 /// See also [Library].
 @ProviderFor(Library)

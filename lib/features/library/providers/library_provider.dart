@@ -62,3 +62,16 @@ Future<Map<String, List<Book>>> seriesGroups(SeriesGroupsRef ref) async {
     orElse: () => {},
   );
 }
+
+@riverpod
+Future<List<Book>> recentBooks(RecentBooksRef ref) async {
+  final booksAsync = ref.watch(libraryProvider);
+  return booksAsync.maybeWhen(
+    data: (books) {
+      final filtered = books.where((b) => b.lastRead != null).toList();
+      filtered.sort((a, b) => b.lastRead!.compareTo(a.lastRead!));
+      return filtered.take(10).toList();
+    },
+    orElse: () => [],
+  );
+}
