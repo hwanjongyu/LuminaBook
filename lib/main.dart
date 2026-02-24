@@ -41,17 +41,21 @@ void main() async {
   );
 }
 
+final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
+
 class LuminaApp extends ConsumerWidget {
   const LuminaApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    
     return MaterialApp(
       title: 'LuminaBook',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       home: const MainLayout(),
     );
   }
@@ -979,6 +983,49 @@ class SettingsPage extends ConsumerWidget {
                   }
                 }
               },
+            ),
+          ),
+          const SizedBox(height: 32),
+          Text(
+            'Appearance',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Application Theme Mode'),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: SegmentedButton<ThemeMode>(
+                      segments: const [
+                        ButtonSegment<ThemeMode>(
+                          value: ThemeMode.system,
+                          label: Text('System'),
+                          icon: Icon(Icons.brightness_auto),
+                        ),
+                        ButtonSegment<ThemeMode>(
+                          value: ThemeMode.light,
+                          label: Text('Light'),
+                          icon: Icon(Icons.light_mode),
+                        ),
+                        ButtonSegment<ThemeMode>(
+                          value: ThemeMode.dark,
+                          label: Text('Dark'),
+                          icon: Icon(Icons.dark_mode),
+                        ),
+                      ],
+                      selected: {ref.watch(themeModeProvider)},
+                      onSelectionChanged: (Set<ThemeMode> newSelection) {
+                        ref.read(themeModeProvider.notifier).state = newSelection.first;
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
