@@ -141,6 +141,71 @@ class MainLayout extends ConsumerWidget {
                   onTap: () => ref.read(activeTabProvider.notifier).state = 'Stats',
                 ),
                 const Spacer(),
+                Consumer(
+                  builder: (context, ref, child) {
+                    final progress = ref.watch(scannerServiceProvider);
+                    if (!progress.isScanning && progress.processedFiles == 0) return const SizedBox.shrink();
+                    
+                    // Show for a few seconds after completion
+                    if (!progress.isScanning && progress.processedFiles > 0 && progress.processedFiles == progress.totalFiles) {
+                       // We could use a timer to hide it, but for now let's just show it while scanning.
+                    }
+
+                    if (!progress.isScanning) return const SizedBox.shrink();
+                    
+                    final theme = Theme.of(context);
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.colorScheme.outlineVariant),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              SizedBox(
+                                width: 12,
+                                height: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Text('Scanning...', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            progress.currentFileName,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 8),
+                          LinearProgressIndicator(
+                            value: progress.totalFiles > 0 
+                                ? progress.processedFiles / progress.totalFiles 
+                                : null,
+                            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${progress.processedFiles} / ${progress.totalFiles} books',
+                            style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
                 SidebarItem(
                   icon: Icons.settings,
                   label: 'Settings',

@@ -3,6 +3,7 @@ import 'package:isar/isar.dart';
 import 'package:lumina_book/core/database/database_service.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/models/library_path.dart';
+import 'package:lumina_book/features/library/models/scan_progress.dart';
 import 'package:lumina_book/features/library/services/metadata_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -12,7 +13,9 @@ part 'scanner_service.g.dart';
 @riverpod
 class ScannerService extends _$ScannerService {
   @override
-  void build() {}
+  ScanProgress build() {
+    return const ScanProgress();
+  }
 
   Future<void> registerPath(String folderPath) async {
     final databaseService = await ref.read(databaseServiceProvider.future);
@@ -41,6 +44,13 @@ class ScannerService extends _$ScannerService {
     final dir = Directory(folderPath);
     if (!await dir.exists()) return;
 
+    state = state.copyWith(
+      isScanning: true,
+      totalFiles: 0,
+      processedFiles: 0,
+      currentFileName: 'Starting scan...',
+    );
+
     final databaseService = await ref.read(databaseServiceProvider.future);
     
     // Update lastScanned date if it's a registered path
@@ -52,23 +62,50 @@ class ScannerService extends _$ScannerService {
       });
     }
 
-    // Sync scan
-    final files = dir.listSync(recursive: true, followLinks: false);
+    // Get all EPUB files
+    final entities = dir.listSync(recursive: true, followLinks: false);
+    final epubFiles = entities
+        .whereType<File>()
+        .where((f) => p.extension(f.path).toLowerCase() == '.epub')
+        .toList();
     
-    for (var entity in files) {
-      if (entity is File && p.extension(entity.path).toLowerCase() == '.epub') {
-        // Check if already in DB
-        final existing = await databaseService.books.where().filePathEqualTo(entity.path).findFirst();
-        
-        if (existing == null) {
-          final book = await MetadataService.extractMetadata(entity);
-          if (book != null) {
-            await databaseService.writeTxn(() async {
-              await databaseService.books.put(book);
-            });
-          }
+    state = state.copyWith(totalFiles: epubFiles.length, processedFiles: 0);
+
+    for (var i = 0; i < epubFiles.length; i++) {
+      final file = epubFiles[i];
+      final fileName = p.basename(file.path);
+      
+      state = state.copyWith(
+        processedFiles: i,
+        currentFileName: fileName,
+      );
+
+      // Check if already in DB
+      final existing = await databaseService.books.where().filePathEqualTo(file.path).findFirst();
+      
+      if (existing == null) {
+        final book = await MetadataService.extractMetadata(file);
+        if (book != null) {
+          await databaseService.writeTxn(() async {
+            await databaseService.books.put(book);
+          });
         }
       }
+    }
+    
+    state = state.copyWith(
+      isScanning: false,
+      processedFiles: epubFiles.length,
+      currentFileName: 'Scan complete',
+    );
+  }
+
+  Future<void> scanAll() async {
+    final databaseService = await ref.read(databaseServiceProvider.future);
+    final paths = await databaseService.libraryPaths.where().findAll();
+    
+    for (var lp in paths) {
+      await scanFolder(lp.path);
     }
   }
 }
