@@ -88,6 +88,14 @@ class Library extends _$Library {
     refresh();
   }
 
+  Future<void> updateBook(Book updatedBook) async {
+    final databaseService = await ref.read(databaseServiceProvider.future);
+    await databaseService.writeTxn(() async {
+      await databaseService.books.put(updatedBook);
+    });
+    refresh();
+  }
+
   Future<void> removeBook(int id) async {
     final databaseService = await ref.read(databaseServiceProvider.future);
     

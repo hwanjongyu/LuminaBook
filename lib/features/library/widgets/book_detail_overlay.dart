@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lumina_book/features/library/models/book.dart';
+import 'package:lumina_book/features/library/widgets/metadata_edit_form.dart';
 
-class BookDetailOverlay extends ConsumerWidget {
+class BookDetailOverlay extends StatefulWidget {
   final Book book;
   final VoidCallback onClose;
   final StateProvider<Book?> selectedBookProvider;
@@ -18,7 +19,14 @@ class BookDetailOverlay extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<BookDetailOverlay> createState() => _BookDetailOverlayState();
+}
+
+class _BookDetailOverlayState extends State<BookDetailOverlay> {
+  bool _isEditing = false;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final screenSize = MediaQuery.of(context).size;
     final isNarrow = screenSize.width < 900;
@@ -26,7 +34,7 @@ class BookDetailOverlay extends ConsumerWidget {
     return Material(
       color: Colors.black.withAlpha(150),
       child: InkWell(
-        onTap: onClose,
+        onTap: widget.onClose,
         overlayColor: WidgetStateProperty.all(Colors.transparent),
         child: Center(
           child: InkWell(
@@ -38,8 +46,8 @@ class BookDetailOverlay extends ConsumerWidget {
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  width: isNarrow ? screenSize.width * 0.9 : 900,
-                  height: isNarrow ? screenSize.height * 0.85 : 600,
+                  width: isNarrow ? screenSize.width * 0.9 : 950,
+                  height: isNarrow ? screenSize.height * 0.85 : 650,
                   padding: const EdgeInsets.all(40),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface.withAlpha(200),
@@ -56,9 +64,50 @@ class BookDetailOverlay extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  child: isNarrow 
-                    ? _buildNarrowLayout(context, theme)
-                    : _buildWideLayout(context, theme),
+                  child: Column(
+                    children: [
+                      // Header Toolbar
+                      Row(
+                        children: [
+                          Text(
+                            _isEditing ? 'Edit Metadata' : 'Book Details',
+                            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          const Spacer(),
+                          if (!_isEditing)
+                            IconButton.filledTonal(
+                              onPressed: () => setState(() => _isEditing = true),
+                              icon: const Icon(Icons.edit_rounded, size: 20),
+                              tooltip: 'Edit Metadata',
+                            ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            onPressed: widget.onClose,
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 300),
+                          child: _isEditing
+                              ? MetadataEditForm(
+                                  key: const ValueKey('edit_form'),
+                                  book: widget.book,
+                                  onCancel: () => setState(() => _isEditing = false),
+                                  onSaved: () {
+                                    setState(() => _isEditing = false);
+                                    // The LibraryProvider.refresh() handles the UI update
+                                  },
+                                )
+                              : isNarrow 
+                                  ? _buildNarrowLayout(context, theme)
+                                  : _buildWideLayout(context, theme),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -98,7 +147,7 @@ class BookDetailOverlay extends ConsumerWidget {
 
   Widget _buildCover(ThemeData theme, {double? width}) {
     return Hero(
-      tag: 'book_cover_${book.id}',
+      tag: 'book_cover_${widget.book.id}',
       child: Container(
         width: width,
         decoration: BoxDecoration(
@@ -112,9 +161,9 @@ class BookDetailOverlay extends ConsumerWidget {
           ],
         ),
         clipBehavior: Clip.antiAlias,
-        child: book.coverPath != null
+        child: widget.book.coverPath != null
             ? Image.file(
-                File(book.coverPath!),
+                File(widget.book.coverPath!),
                 fit: BoxFit.cover,
                 cacheHeight: 600,
               )
@@ -131,7 +180,7 @@ class BookDetailOverlay extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          book.title,
+          widget.book.title,
           style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -140,13 +189,13 @@ class BookDetailOverlay extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          book.author ?? 'Unknown Author',
+          widget.book.author ?? 'Unknown Author',
           style: theme.textTheme.titleLarge?.copyWith(
             color: theme.colorScheme.primary,
           ),
         ),
         const SizedBox(height: 24),
-        if (book.summary != null) ...[
+        if (widget.book.summary != null) ...[
           Text(
             'Description',
             style: theme.textTheme.titleMedium?.copyWith(
@@ -157,7 +206,7 @@ class BookDetailOverlay extends ConsumerWidget {
           Expanded(
             child: SingleChildScrollView(
               child: Text(
-                book.summary!,
+                widget.book.summary!,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   height: 1.5,
@@ -174,7 +223,7 @@ class BookDetailOverlay extends ConsumerWidget {
           children: [
             ElevatedButton.icon(
               onPressed: () {
-                context.push('/reader', extra: book);
+                context.push('/reader', extra: widget.book);
               },
               icon: const Icon(Icons.menu_book),
               label: const Text('Read Now'),
@@ -184,7 +233,7 @@ class BookDetailOverlay extends ConsumerWidget {
               ),
             ),
             OutlinedButton(
-              onPressed: onClose,
+              onPressed: widget.onClose,
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
