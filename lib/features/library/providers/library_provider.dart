@@ -27,3 +27,24 @@ class Library extends _$Library {
     });
   }
 }
+
+@riverpod
+Future<Map<String, List<Book>>> seriesGroups(SeriesGroupsRef ref) async {
+  final booksAsync = ref.watch(libraryProvider);
+  return booksAsync.maybeWhen(
+    data: (books) {
+      final groups = <String, List<Book>>{};
+      for (final book in books) {
+        if (book.series != null && book.series!.isNotEmpty) {
+          groups.putIfAbsent(book.series!, () => []).add(book);
+        }
+      }
+      // Sort books within series by seriesIndex
+      for (final series in groups.keys) {
+        groups[series]!.sort((a, b) => (a.seriesIndex ?? 0).compareTo(b.seriesIndex ?? 0));
+      }
+      return groups;
+    },
+    orElse: () => {},
+  );
+}

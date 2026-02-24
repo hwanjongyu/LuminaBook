@@ -7,6 +7,7 @@ import 'package:lumina_book/core/theme/app_theme.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
 import 'package:lumina_book/features/library/services/scanner_service.dart';
 import 'package:lumina_book/features/library/widgets/book_card.dart';
+import 'package:lumina_book/features/library/widgets/series_stack.dart';
 import 'package:window_manager/window_manager.dart';
 
 void main() async {
@@ -133,9 +134,14 @@ class LibraryView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final libraryAsync = ref.watch(libraryProvider);
+    final activeTab = ref.watch(activeTabProvider);
     final theme = Theme.of(context);
 
+    if (activeTab == 'Series') {
+      return _buildSeriesView(context, ref);
+    }
+
+    final libraryAsync = ref.watch(libraryProvider);
     return Container(
       color: theme.colorScheme.surface,
       child: Column(
@@ -190,6 +196,90 @@ class LibraryView extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, stack) => Center(child: Text('Error: $err')),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSeriesView(BuildContext context, WidgetRef ref) {
+    final seriesAsync = ref.watch(seriesGroupsProvider);
+    final theme = Theme.of(context);
+
+    return Container(
+      color: theme.colorScheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 48),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Text(
+              'Book Series',
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: seriesAsync.when(
+              data: (groups) {
+                if (groups.isEmpty) {
+                  return const EmptySeriesMessage();
+                }
+                final seriesList = groups.keys.toList();
+                return GridView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 220,
+                    childAspectRatio: 0.75,
+                    crossAxisSpacing: 32,
+                    mainAxisSpacing: 32,
+                  ),
+                  itemCount: seriesList.length,
+                  itemBuilder: (context, index) {
+                    final seriesName = seriesList[index];
+                    final books = groups[seriesName]!;
+                    return SeriesStack(
+                      seriesName: seriesName,
+                      books: books,
+                      onTap: () {
+                        // TODO: Open Series detail view or filter library
+                      },
+                    );
+                  },
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Center(child: Text('Error: $err')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class EmptySeriesMessage extends StatelessWidget {
+  const EmptySeriesMessage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.collections_bookmark, size: 64, color: Colors.grey),
+          SizedBox(height: 16),
+          Text(
+            'No series detected',
+            style: TextStyle(fontSize: 18, color: Colors.grey),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Add EPUBs with series metadata to see them grouped here.',
+            style: TextStyle(color: Colors.grey),
           ),
         ],
       ),

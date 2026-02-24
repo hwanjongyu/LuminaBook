@@ -6,6 +6,21 @@ part of 'library_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$seriesGroupsHash() => r'4871481a747105c98c93910ffce3b1b3cf6873a1';
+
+/// See also [seriesGroups].
+@ProviderFor(seriesGroups)
+final seriesGroupsProvider =
+    AutoDisposeFutureProvider<Map<String, List<Book>>>.internal(
+  seriesGroups,
+  name: r'seriesGroupsProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$seriesGroupsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef SeriesGroupsRef = AutoDisposeFutureProviderRef<Map<String, List<Book>>>;
 String _$libraryHash() => r'46114a393583f1a745bbd08aaa32537c026ed267';
 
 /// See also [Library].
