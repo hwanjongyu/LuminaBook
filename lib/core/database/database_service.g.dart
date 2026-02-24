@@ -6,7 +6,7 @@ part of 'database_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$databaseServiceHash() => r'b690af62a6d37d2f9f0dc0f3136b97f1bf9d433b';
+String _$databaseServiceHash() => r'8169eb38385b41aed1042b3c95639c89e060bf7b';
 
 /// See also [DatabaseService].
 @ProviderFor(DatabaseService)

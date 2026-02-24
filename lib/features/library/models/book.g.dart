@@ -57,43 +57,48 @@ const BookSchema = CollectionSchema(
       name: r'language',
       type: IsarType.string,
     ),
-    r'lastRead': PropertySchema(
+    r'lastLocation': PropertySchema(
       id: 8,
+      name: r'lastLocation',
+      type: IsarType.string,
+    ),
+    r'lastRead': PropertySchema(
+      id: 9,
       name: r'lastRead',
       type: IsarType.dateTime,
     ),
     r'progress': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'progress',
       type: IsarType.double,
     ),
     r'publisher': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'publisher',
       type: IsarType.string,
     ),
     r'series': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'series',
       type: IsarType.string,
     ),
     r'seriesIndex': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'seriesIndex',
       type: IsarType.long,
     ),
     r'summary': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'summary',
       type: IsarType.string,
     ),
     r'tags': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'tags',
       type: IsarType.stringList,
     ),
     r'title': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'title',
       type: IsarType.string,
     )
@@ -216,6 +221,12 @@ int _bookEstimateSize(
     }
   }
   {
+    final value = object.lastLocation;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.publisher;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -263,14 +274,15 @@ void _bookSerialize(
   writer.writeString(offsets[5], object.genre);
   writer.writeBool(offsets[6], object.isRead);
   writer.writeString(offsets[7], object.language);
-  writer.writeDateTime(offsets[8], object.lastRead);
-  writer.writeDouble(offsets[9], object.progress);
-  writer.writeString(offsets[10], object.publisher);
-  writer.writeString(offsets[11], object.series);
-  writer.writeLong(offsets[12], object.seriesIndex);
-  writer.writeString(offsets[13], object.summary);
-  writer.writeStringList(offsets[14], object.tags);
-  writer.writeString(offsets[15], object.title);
+  writer.writeString(offsets[8], object.lastLocation);
+  writer.writeDateTime(offsets[9], object.lastRead);
+  writer.writeDouble(offsets[10], object.progress);
+  writer.writeString(offsets[11], object.publisher);
+  writer.writeString(offsets[12], object.series);
+  writer.writeLong(offsets[13], object.seriesIndex);
+  writer.writeString(offsets[14], object.summary);
+  writer.writeStringList(offsets[15], object.tags);
+  writer.writeString(offsets[16], object.title);
 }
 
 Book _bookDeserialize(
@@ -289,14 +301,15 @@ Book _bookDeserialize(
   object.id = id;
   object.isRead = reader.readBool(offsets[6]);
   object.language = reader.readStringOrNull(offsets[7]);
-  object.lastRead = reader.readDateTimeOrNull(offsets[8]);
-  object.progress = reader.readDoubleOrNull(offsets[9]);
-  object.publisher = reader.readStringOrNull(offsets[10]);
-  object.series = reader.readStringOrNull(offsets[11]);
-  object.seriesIndex = reader.readLongOrNull(offsets[12]);
-  object.summary = reader.readStringOrNull(offsets[13]);
-  object.tags = reader.readStringList(offsets[14]);
-  object.title = reader.readString(offsets[15]);
+  object.lastLocation = reader.readStringOrNull(offsets[8]);
+  object.lastRead = reader.readDateTimeOrNull(offsets[9]);
+  object.progress = reader.readDoubleOrNull(offsets[10]);
+  object.publisher = reader.readStringOrNull(offsets[11]);
+  object.series = reader.readStringOrNull(offsets[12]);
+  object.seriesIndex = reader.readLongOrNull(offsets[13]);
+  object.summary = reader.readStringOrNull(offsets[14]);
+  object.tags = reader.readStringList(offsets[15]);
+  object.title = reader.readString(offsets[16]);
   return object;
 }
 
@@ -324,20 +337,22 @@ P _bookDeserializeProp<P>(
     case 7:
       return (reader.readStringOrNull(offset)) as P;
     case 8:
-      return (reader.readDateTimeOrNull(offset)) as P;
-    case 9:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 10:
       return (reader.readStringOrNull(offset)) as P;
+    case 9:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 10:
+      return (reader.readDoubleOrNull(offset)) as P;
     case 11:
       return (reader.readStringOrNull(offset)) as P;
     case 12:
-      return (reader.readLongOrNull(offset)) as P;
-    case 13:
       return (reader.readStringOrNull(offset)) as P;
+    case 13:
+      return (reader.readLongOrNull(offset)) as P;
     case 14:
-      return (reader.readStringList(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 15:
+      return (reader.readStringList(offset)) as P;
+    case 16:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -2144,6 +2159,152 @@ extension BookQueryFilter on QueryBuilder<Book, Book, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'lastLocation',
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'lastLocation',
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'lastLocation',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'lastLocation',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'lastLocation',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'lastLocation',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'lastLocation',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'lastLocation',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'lastLocation',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'lastLocation',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'lastLocation',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> lastLocationIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'lastLocation',
+        value: '',
+      ));
+    });
+  }
+
   QueryBuilder<Book, Book, QAfterFilterCondition> lastReadIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -3254,6 +3415,18 @@ extension BookQuerySortBy on QueryBuilder<Book, Book, QSortBy> {
     });
   }
 
+  QueryBuilder<Book, Book, QAfterSortBy> sortByLastLocation() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastLocation', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterSortBy> sortByLastLocationDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastLocation', Sort.desc);
+    });
+  }
+
   QueryBuilder<Book, Book, QAfterSortBy> sortByLastRead() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastRead', Sort.asc);
@@ -3448,6 +3621,18 @@ extension BookQuerySortThenBy on QueryBuilder<Book, Book, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Book, Book, QAfterSortBy> thenByLastLocation() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastLocation', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterSortBy> thenByLastLocationDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastLocation', Sort.desc);
+    });
+  }
+
   QueryBuilder<Book, Book, QAfterSortBy> thenByLastRead() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastRead', Sort.asc);
@@ -3588,6 +3773,13 @@ extension BookQueryWhereDistinct on QueryBuilder<Book, Book, QDistinct> {
     });
   }
 
+  QueryBuilder<Book, Book, QDistinct> distinctByLastLocation(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'lastLocation', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Book, Book, QDistinct> distinctByLastRead() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'lastRead');
@@ -3693,6 +3885,12 @@ extension BookQueryProperty on QueryBuilder<Book, Book, QQueryProperty> {
   QueryBuilder<Book, String?, QQueryOperations> languageProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'language');
+    });
+  }
+
+  QueryBuilder<Book, String?, QQueryOperations> lastLocationProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lastLocation');
     });
   }
 

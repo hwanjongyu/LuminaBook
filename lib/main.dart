@@ -9,6 +9,7 @@ import 'package:lumina_book/features/library/services/scanner_service.dart';
 import 'package:lumina_book/features/library/widgets/book_card.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/widgets/series_stack.dart';
+import 'dart:async';
 import 'package:epub_view/epub_view.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -59,6 +60,12 @@ class LuminaApp extends ConsumerWidget {
 final activeTabProvider = StateProvider<String>((ref) => 'All Books');
 final selectedSeriesProvider = StateProvider<String?>((ref) => null);
 final selectedBookProvider = StateProvider<Book?>((ref) => null);
+
+enum ReaderTheme { light, sepia, dark }
+
+final readerThemeProvider = StateProvider<ReaderTheme>((ref) => ReaderTheme.light);
+
+final readerFontSizeProvider = StateProvider<double>((ref) => 18.0);
 
 class MainLayout extends ConsumerWidget {
   const MainLayout({super.key});
@@ -358,38 +365,53 @@ class LibraryView extends ConsumerWidget {
   }
 }
 
-class ReaderView extends StatefulWidget {
+class ReaderView extends ConsumerStatefulWidget {
   final Book book;
 
   const ReaderView({super.key, required this.book});
 
   @override
-  State<ReaderView> createState() => _ReaderViewState();
+  ConsumerState<ReaderView> createState() => _ReaderViewState();
 }
 
-class _ReaderViewState extends State<ReaderView> {
+class _ReaderViewState extends ConsumerState<ReaderView> {
   late EpubController _epubController;
+  Timer? _autoSaveTimer;
+  DateTime? _lastSaveTime;
 
   @override
   void initState() {
     super.initState();
     _epubController = EpubController(
       document: EpubDocument.openFile(File(widget.book.filePath)),
+      epubCfi: widget.book.lastLocation,
     );
+
+    // Auto-save every 10 seconds
+    _autoSaveTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
+      if (mounted) {
+        _saveProgress(_epubController.generateEpubCfi());
+      }
+    });
   }
 
   @override
   void dispose() {
+    _autoSaveTimer?.cancel();
     _epubController.dispose();
     super.dispose();
   }
 
+  void _handleClose() {
+    final cfi = _epubController.generateEpubCfi();
+    _saveProgress(cfi);
+    ref.read(selectedBookProvider.notifier).state = null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Consumer(
-      builder: (context, ref, child) {
-        return Scaffold(
-          appBar: AppBar(
+    return Scaffold(
+      appBar: AppBar(
             title: EpubViewActualChapter(
               controller: _epubController,
               builder: (chapterValue) => Text(
@@ -399,9 +421,15 @@ class _ReaderViewState extends State<ReaderView> {
             ),
             leading: IconButton(
               icon: const Icon(Icons.close),
-              onPressed: () => ref.read(selectedBookProvider.notifier).state = null,
+              onPressed: _handleClose,
             ),
             actions: [
+              IconButton(
+                icon: const Icon(Icons.text_format),
+                onPressed: () {
+                  _showThemeSettings(context, ref);
+                },
+              ),
               IconButton(
                 icon: const Icon(Icons.menu),
                 onPressed: () {
@@ -415,15 +443,178 @@ class _ReaderViewState extends State<ReaderView> {
               controller: _epubController,
             ),
           ),
-          body: EpubView(
-            controller: _epubController,
-            builders: EpubViewBuilders<DefaultBuilderOptions>(
-              options: const DefaultBuilderOptions(),
-              chapterDividerBuilder: (_) => const Divider(),
-            ),
+          body: Consumer(
+            builder: (context, ref, child) {
+              final theme = ref.watch(readerThemeProvider);
+              final fontSize = ref.watch(readerFontSizeProvider);
+              
+              Color bgColor;
+              Color textColor;
+              
+              switch (theme) {
+                case ReaderTheme.light:
+                  bgColor = Colors.white;
+                  textColor = Colors.black87;
+                  break;
+                case ReaderTheme.sepia:
+                  bgColor = const Color(0xFFF4ECD8);
+                  textColor = const Color(0xFF5B4636);
+                  break;
+                case ReaderTheme.dark:
+                  bgColor = const Color(0xFF121212);
+                  textColor = Colors.white70;
+                  break;
+              }
+
+              return Container(
+                color: bgColor,
+                child: EpubView(
+                  controller: _epubController,
+                  builders: EpubViewBuilders<DefaultBuilderOptions>(
+                    options: DefaultBuilderOptions(
+                      textStyle: TextStyle(
+                        fontSize: fontSize,
+                        color: textColor,
+                        fontFamily: 'Georgia',
+                        height: 1.5,
+                      ),
+                    ),
+                    loaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                    chapterDividerBuilder: (_) => Divider(color: textColor.withAlpha(50)),
+                  ),
+                ),
+              );
+            },
           ),
         );
-      },
+  }
+
+  void _saveProgress(String? cfi) {
+    if (cfi == null) return;
+    
+    // Throttle saves to once every 5 seconds
+    final now = DateTime.now();
+    if (_lastSaveTime != null && now.difference(_lastSaveTime!).inSeconds < 5) {
+      return;
+    }
+    
+    _lastSaveTime = now;
+    ref.read(libraryProvider.notifier).updateBookProgress(
+      widget.book,
+      lastLocation: cfi,
+      // We could also calculate numeric progress here if epub_view provides it
+    );
+  }
+
+  void _showThemeSettings(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reader Settings'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Background Theme'),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _ThemeOption(
+                  theme: ReaderTheme.light,
+                  color: Colors.white,
+                  isSelected: ref.watch(readerThemeProvider) == ReaderTheme.light,
+                  onTap: () => ref.read(readerThemeProvider.notifier).state = ReaderTheme.light,
+                ),
+                _ThemeOption(
+                  theme: ReaderTheme.sepia,
+                  color: const Color(0xFFF4ECD8),
+                  isSelected: ref.watch(readerThemeProvider) == ReaderTheme.sepia,
+                  onTap: () => ref.read(readerThemeProvider.notifier).state = ReaderTheme.sepia,
+                ),
+                _ThemeOption(
+                  theme: ReaderTheme.dark,
+                  color: const Color(0xFF121212),
+                  isSelected: ref.watch(readerThemeProvider) == ReaderTheme.dark,
+                  onTap: () => ref.read(readerThemeProvider.notifier).state = ReaderTheme.dark,
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+            const Text('Font Size'),
+            Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.remove),
+                  onPressed: () => ref.read(readerFontSizeProvider.notifier).update((s) => s > 12 ? s - 2 : s),
+                ),
+                Expanded(
+                  child: Text(
+                    ref.watch(readerFontSizeProvider).toInt().toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () => ref.read(readerFontSizeProvider.notifier).update((s) => s < 40 ? s + 2 : s),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  final ReaderTheme theme;
+  final Color color;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ThemeOption({
+    required this.theme,
+    required this.color,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: isSelected ? Theme.of(context).colorScheme.primary : Colors.grey,
+            width: isSelected ? 3 : 1,
+          ),
+          boxShadow: [
+            if (isSelected)
+              BoxShadow(
+                color: Theme.of(context).colorScheme.primary.withAlpha(100),
+                blurRadius: 8,
+              ),
+          ],
+        ),
+        child: isSelected
+            ? Icon(
+                Icons.check,
+                color: theme == ReaderTheme.dark ? Colors.white : Colors.black,
+              )
+            : null,
+      ),
     );
   }
 }

@@ -26,6 +26,20 @@ class Library extends _$Library {
       return await databaseService.books.where().findAll();
     });
   }
+
+  Future<void> updateBookProgress(Book book, {double? progress, String? lastLocation}) async {
+    final databaseService = await ref.read(databaseServiceProvider.future);
+    await databaseService.writeTxn(() async {
+      final existingBook = await databaseService.books.get(book.id);
+      if (existingBook != null) {
+        if (progress != null) existingBook.progress = progress;
+        if (lastLocation != null) existingBook.lastLocation = lastLocation;
+        existingBook.lastRead = DateTime.now();
+        await databaseService.books.put(existingBook);
+      }
+    });
+    // Optional: refresh local state if needed, but for background saving it might be fine to just update DB
+  }
 }
 
 @riverpod

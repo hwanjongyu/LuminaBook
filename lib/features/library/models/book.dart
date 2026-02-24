@@ -33,6 +33,7 @@ class Book {
   String? language;
 
   double? progress; // 0.0 to 1.0
+  String? lastLocation; // EPUB CFI string
 
   String? summary;
 
