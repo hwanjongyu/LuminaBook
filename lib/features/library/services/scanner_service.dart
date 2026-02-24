@@ -35,7 +35,20 @@ class ScannerService extends _$ScannerService {
 
   Future<void> removePath(int id) async {
     final databaseService = await ref.read(databaseServiceProvider.future);
+    
+    final libraryPath = await databaseService.libraryPaths.get(id);
+    if (libraryPath == null) return;
+    
     await databaseService.writeTxn(() async {
+      final booksToDelete = await databaseService.books
+          .filter()
+          .filePathStartsWith(libraryPath.path)
+          .findAll();
+          
+      for (var book in booksToDelete) {
+        await databaseService.books.delete(book.id);
+      }
+      
       await databaseService.libraryPaths.delete(id);
     });
   }

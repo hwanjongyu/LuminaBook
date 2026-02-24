@@ -1070,6 +1070,7 @@ class SettingsPage extends ConsumerWidget {
                           onPressed: () async {
                             await ref.read(scannerServiceProvider.notifier).removePath(lp.id);
                             ref.invalidate(libraryPathsProvider);
+                            ref.invalidate(libraryProvider);
                           },
                         ),
                       ),
