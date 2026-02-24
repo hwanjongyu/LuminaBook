@@ -22,10 +22,7 @@ class MetadataService {
         ..language = epubBook.Schema?.Package?.Metadata?.Languages?.join(', ')
         ..dateAdded = DateTime.now()
         ..summary = _cleanSummary(epubBook.Schema?.Package?.Metadata?.Description)
-        ..tags = epubBook.Schema?.Package?.Metadata?.Subjects
-            ?.map((s) => s.trim())
-            .where((s) => s.isNotEmpty)
-            .toList();
+        ..tags = _safeGetTags(epubBook);
 
       // Extract Series Info (Calibre Style)
       _extractSeriesInfo(epubBook, book);
@@ -70,6 +67,17 @@ class MetadataService {
           }
         }
       }
+    }
+  }
+
+  static List<String>? _safeGetTags(epub.EpubBook epubBook) {
+    try {
+      return epubBook.Schema?.Package?.Metadata?.Subjects
+          ?.map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+    } catch (e) {
+      return null;
     }
   }
 

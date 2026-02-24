@@ -7,7 +7,9 @@ import 'package:lumina_book/core/theme/app_theme.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
 import 'package:lumina_book/features/library/services/scanner_service.dart';
 import 'package:lumina_book/features/library/widgets/book_card.dart';
+import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/widgets/series_stack.dart';
+import 'package:epub_view/epub_view.dart';
 import 'package:window_manager/window_manager.dart';
 
 void main() async {
@@ -56,6 +58,7 @@ class LuminaApp extends ConsumerWidget {
 
 final activeTabProvider = StateProvider<String>((ref) => 'All Books');
 final selectedSeriesProvider = StateProvider<String?>((ref) => null);
+final selectedBookProvider = StateProvider<Book?>((ref) => null);
 
 class MainLayout extends ConsumerWidget {
   const MainLayout({super.key});
@@ -63,6 +66,11 @@ class MainLayout extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activeTab = ref.watch(activeTabProvider);
+    final selectedBook = ref.watch(selectedBookProvider);
+
+    if (selectedBook != null) {
+      return ReaderView(book: selectedBook);
+    }
     
     return Scaffold(
       body: Row(
@@ -199,7 +207,7 @@ class LibraryView extends ConsumerWidget {
                     return BookCard(
                       book: book,
                       onTap: () {
-                        // TODO: Open Reader
+                        ref.read(selectedBookProvider.notifier).state = book;
                       },
                     );
                   },
@@ -334,7 +342,7 @@ class LibraryView extends ConsumerWidget {
                     return BookCard(
                       book: book,
                       onTap: () {
-                        // TODO: Open Reader
+                        ref.read(selectedBookProvider.notifier).state = book;
                       },
                     );
                   },
@@ -346,6 +354,76 @@ class LibraryView extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class ReaderView extends StatefulWidget {
+  final Book book;
+
+  const ReaderView({super.key, required this.book});
+
+  @override
+  State<ReaderView> createState() => _ReaderViewState();
+}
+
+class _ReaderViewState extends State<ReaderView> {
+  late EpubController _epubController;
+
+  @override
+  void initState() {
+    super.initState();
+    _epubController = EpubController(
+      document: EpubDocument.openFile(File(widget.book.filePath)),
+    );
+  }
+
+  @override
+  void dispose() {
+    _epubController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer(
+      builder: (context, ref, child) {
+        return Scaffold(
+          appBar: AppBar(
+            title: EpubViewActualChapter(
+              controller: _epubController,
+              builder: (chapterValue) => Text(
+                chapterValue?.chapter?.Title?.trim() ?? widget.book.title,
+                textAlign: TextAlign.start,
+              ),
+            ),
+            leading: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () => ref.read(selectedBookProvider.notifier).state = null,
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.menu),
+                onPressed: () {
+                  Scaffold.of(context).openEndDrawer();
+                },
+              ),
+            ],
+          ),
+          endDrawer: Drawer(
+            child: EpubViewTableOfContents(
+              controller: _epubController,
+            ),
+          ),
+          body: EpubView(
+            controller: _epubController,
+            builders: EpubViewBuilders<DefaultBuilderOptions>(
+              options: const DefaultBuilderOptions(),
+              chapterDividerBuilder: (_) => const Divider(),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -402,11 +480,13 @@ class SettingsPage extends ConsumerWidget {
               subtitle: const Text('Scan a local folder for EPUB files'),
               onTap: () async {
                 String? selectedDirectory = await FilePicker.platform.getDirectoryPath();
-                if (selectedDirectory != null) {
+                if (selectedDirectory != null && context.mounted) {
                   // Trigger scan
                   await ref.read(scannerServiceProvider.notifier).scanFolder(selectedDirectory);
                   // Refresh library
-                  ref.read(libraryProvider.notifier).refresh();
+                  if (context.mounted) {
+                    ref.read(libraryProvider.notifier).refresh();
+                  }
                 }
               },
             ),
