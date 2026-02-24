@@ -116,6 +116,7 @@ class BookDetailOverlay extends ConsumerWidget {
             ? Image.file(
                 File(book.coverPath!),
                 fit: BoxFit.cover,
+                cacheHeight: 600,
               )
             : Container(
                 color: theme.colorScheme.primaryContainer,

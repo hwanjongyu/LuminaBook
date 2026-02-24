@@ -117,9 +117,14 @@ class MetadataService {
         return targetPath;
       }
 
-      // Save as PNG
-      // Note: epubx Image is already an image.Image
-      final pngBytes = img.encodePng(coverImage);
+      // Save as PNG with optimization
+      // Resize to a reasonable height (e.g., 600px) to save space and memory
+      img.Image optimizedImage = coverImage;
+      if (coverImage.height > 600) {
+        optimizedImage = img.copyResize(coverImage, height: 600, interpolation: img.Interpolation.linear);
+      }
+      
+      final pngBytes = img.encodePng(optimizedImage);
       await targetFile.writeAsBytes(pngBytes);
 
       return targetPath;

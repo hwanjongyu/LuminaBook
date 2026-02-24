@@ -161,6 +161,8 @@ class _BookCardState extends ConsumerState<BookCard> {
                             ? Image.file(
                                 File(widget.book.coverPath!),
                                 fit: BoxFit.cover,
+                                // Optimization: Decode image to a smaller size matching the grid
+                                cacheHeight: 400, 
                                 errorBuilder: (context, error, stackTrace) =>
                                     _placeholder(theme),
                               )
