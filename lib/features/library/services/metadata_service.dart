@@ -15,11 +15,25 @@ class MetadataService {
 
       final book = Book()
         ..filePath = file.path
-        ..title = epubBook.Title ?? p.basenameWithoutExtension(file.path)
-        ..author = epubBook.Author
-        ..genre = epubBook.Schema?.Package?.Metadata?.Subjects?.join(', ')
+        ..contentHash = md5.convert(bytes).toString()
+        ..title = epubBook.Title?.trim() ?? p.basenameWithoutExtension(file.path)
+        ..author = epubBook.Author?.trim()
+        ..publisher = epubBook.Schema?.Package?.Metadata?.Publishers?.join(', ')
+        ..language = epubBook.Schema?.Package?.Metadata?.Languages?.join(', ')
         ..dateAdded = DateTime.now()
-        ..summary = epubBook.Schema?.Package?.Metadata?.Description;
+        ..summary = _cleanSummary(epubBook.Schema?.Package?.Metadata?.Description)
+        ..tags = epubBook.Schema?.Package?.Metadata?.Subjects
+            ?.map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
+
+      // Extract Series Info (Calibre Style)
+      _extractSeriesInfo(epubBook, book);
+
+      // Extract primary genre from tags if not explicitly set
+      if (book.tags != null && book.tags!.isNotEmpty) {
+        book.genre = book.tags!.first;
+      }
 
       // Extract and save cover
       final coverPath = await _saveCover(epubBook, file.path);
@@ -32,15 +46,47 @@ class MetadataService {
     }
   }
 
+  static String? _cleanSummary(String? summary) {
+    if (summary == null) return null;
+    // Remove HTML tags using a simple regex
+    final cleaned = summary.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
+  static void _extractSeriesInfo(epub.EpubBook epubBook, Book book) {
+    final metadata = epubBook.Schema?.Package?.Metadata;
+    if (metadata == null) return;
+
+    // Look for meta tags with series info
+    final metaItems = metadata.MetaItems;
+    if (metaItems != null) {
+      for (final item in metaItems) {
+        if (item.Name == 'calibre:series') {
+          book.series = item.Content?.trim();
+        } else if (item.Name == 'calibre:series_index') {
+          final indexStr = item.Content;
+          if (indexStr != null) {
+            book.seriesIndex = double.tryParse(indexStr)?.toInt();
+          }
+        }
+      }
+    }
+  }
+
   static Future<String?> _saveCover(epub.EpubBook epubBook, String filePath) async {
     try {
-      final epub.Image? coverImage = epubBook.CoverImage;
+      // 1. Try built-in CoverImage
+      epub.Image? coverImage = epubBook.CoverImage;
+      
+      // 2. Fallback: Try to find from manifest/metadata if CoverImage is null
+      if (coverImage == null) {
+        // Some older EPUBs don't set the cover image property correctly in epubx
+        // but it might be identifiable via other means if needed.
+        // For now, if epubx says null, we return null.
+      }
+
       if (coverImage == null) return null;
 
-      // Convert epubx image to image package format
-      // epubx Image is basically an alias for the image package's Image
-      // Ensure we can decode it if needed, but often it's already in a usable format or raw bytes
-      
       final appSupportDir = await getApplicationSupportDirectory();
       final coverDir = Directory(p.join(appSupportDir.path, 'covers'));
       if (!await coverDir.exists()) {
@@ -51,9 +97,16 @@ class MetadataService {
       final hash = md5.convert(utf8.encode(filePath)).toString();
       final targetPath = p.join(coverDir.path, '$hash.png');
 
+      // Check if cover already exists to avoid re-encoding
+      final targetFile = File(targetPath);
+      if (await targetFile.exists()) {
+        return targetPath;
+      }
+
       // Save as PNG
+      // Note: epubx Image is already an image.Image
       final pngBytes = img.encodePng(coverImage);
-      await File(targetPath).writeAsBytes(pngBytes);
+      await targetFile.writeAsBytes(pngBytes);
 
       return targetPath;
     } catch (e) {

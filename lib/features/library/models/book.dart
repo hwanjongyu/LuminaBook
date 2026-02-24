@@ -28,12 +28,19 @@ class Book {
 
   DateTime? lastRead;
 
+  String? publisher;
+
+  String? language;
+
   double? progress; // 0.0 to 1.0
 
   String? summary;
 
   // Metadata tags
   List<String>? tags;
+
+  @Index(type: IndexType.value)
+  String? contentHash;
 
   bool isRead = false;
 }
