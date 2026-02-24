@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lumina_book/core/widgets/staggered_fade_in_item.dart';
 import 'package:lumina_book/features/home/screens/main_layout.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
@@ -137,9 +138,12 @@ class LibraryView extends ConsumerWidget {
                         itemCount: books.length,
                         itemBuilder: (context, index) {
                           final book = books[index];
-                          return BookCard(
-                            book: book,
-                            onTap: () => ref.read(selectedBookProvider.notifier).state = book,
+                          return StaggeredFadeInItem(
+                            index: index,
+                            child: BookCard(
+                              book: book,
+                              onTap: () => ref.read(selectedBookProvider.notifier).state = book,
+                            ),
                           );
                         },
                       );
@@ -197,11 +201,14 @@ class LibraryView extends ConsumerWidget {
                           itemCount: books.length,
                           itemBuilder: (context, index) {
                             final book = books[index];
-                            return BookCard(
-                              book: book,
-                              onTap: () {
-                                ref.read(selectedBookProvider.notifier).state = book;
-                              },
+                            return StaggeredFadeInItem(
+                              index: index,
+                              child: BookCard(
+                                book: book,
+                                onTap: () {
+                                  ref.read(selectedBookProvider.notifier).state = book;
+                                },
+                              ),
                             );
                           },
                         ),
@@ -556,30 +563,49 @@ class LibraryView extends ConsumerWidget {
 }
 
 // 보조 위젯들
-class FilterChipWidget extends ConsumerWidget {
+class FilterChipWidget extends StatefulWidget {
   final String label;
   final BookFilter filter;
 
   const FilterChipWidget({super.key, required this.label, required this.filter});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final currentFilter = ref.watch(bookFilterStatusProvider);
-    final isSelected = currentFilter == filter;
-    final theme = Theme.of(context);
+  State<FilterChipWidget> createState() => _FilterChipWidgetState();
+}
 
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (selected) {
-        if (selected) {
-          ref.read(bookFilterStatusProvider.notifier).set(filter);
-        }
-      },
-      selectedColor: theme.colorScheme.primaryContainer,
-      labelStyle: TextStyle(
-        color: isSelected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+class _FilterChipWidgetState extends State<FilterChipWidget> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: AnimatedScale(
+        scale: _isHovered ? 1.05 : 1.0,
+        duration: const Duration(milliseconds: 200),
+        child: Consumer(
+          builder: (context, ref, child) {
+            final currentFilter = ref.watch(bookFilterStatusProvider);
+            final isSelected = currentFilter == widget.filter;
+            final theme = Theme.of(context);
+
+            return ChoiceChip(
+              label: Text(widget.label),
+              selected: isSelected,
+              onSelected: (selected) {
+                if (selected) {
+                  ref.read(bookFilterStatusProvider.notifier).set(widget.filter);
+                }
+              },
+              selectedColor: theme.colorScheme.primaryContainer,
+              labelStyle: TextStyle(
+                color: isSelected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            );
+          },
+        ),
       ),
     );
   }
