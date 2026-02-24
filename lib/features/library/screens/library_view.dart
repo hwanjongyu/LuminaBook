@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lumina_book/core/widgets/staggered_fade_in_item.dart';
 import 'package:lumina_book/features/home/screens/main_layout.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
 import 'package:lumina_book/features/library/widgets/book_card.dart';
 import 'package:lumina_book/features/library/widgets/series_stack.dart';
+import 'package:lumina_book/features/library/widgets/library_grid.dart';
 
 class LibraryView extends ConsumerWidget {
   final String tab;
@@ -79,44 +79,36 @@ class LibraryView extends ConsumerWidget {
                     }
 
                     if (query.isNotEmpty) {
-                      return GridView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-                        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: gridSize,
-                          childAspectRatio: 0.65,
-                          crossAxisSpacing: 24,
-                          mainAxisSpacing: 32,
+                      return LibraryGrid<Book>(
+                        items: books,
+                        maxCrossAxisExtent: gridSize,
+                        itemBuilder: (context, book, index) => BookCard(
+                          book: book,
+                          onTap: () => ref.read(selectedBookProvider.notifier).state = book,
                         ),
-                        itemCount: books.length,
-                        itemBuilder: (context, index) {
-                          final book = books[index];
-                          return StaggeredFadeInItem(
-                            index: index,
-                            child: BookCard(
-                              book: book,
-                              onTap: () => ref.read(selectedBookProvider.notifier).state = book,
-                            ),
-                          );
-                        },
                       );
                     }
 
                     final recentBooksList = ref.watch(recentBooksProvider).valueOrNull ?? [];
 
                     return ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       children: [
                         if (recentBooksList.isNotEmpty) ...[
-                          Text(
-                            'Continue Reading',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                            child: Text(
+                              'Continue Reading',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 16),
                           SizedBox(
                             height: gridSize * 1.4,
                             child: ListView.separated(
+                              padding: const EdgeInsets.symmetric(horizontal: 32.0),
                               scrollDirection: Axis.horizontal,
                               itemCount: recentBooksList.length,
                               separatorBuilder: (context, index) => const SizedBox(width: 24),
@@ -134,35 +126,25 @@ class LibraryView extends ConsumerWidget {
                           ),
                           const SizedBox(height: 48),
                         ],
-                        Text(
-                          'All Books',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                          child: Text(
+                            'All Books',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
-                        GridView.builder(
+                        LibraryGrid<Book>(
+                          items: books,
+                          maxCrossAxisExtent: gridSize,
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: gridSize,
-                            childAspectRatio: 0.65,
-                            crossAxisSpacing: 24,
-                            mainAxisSpacing: 32,
+                          itemBuilder: (context, book, index) => BookCard(
+                            book: book,
+                            onTap: () => ref.read(selectedBookProvider.notifier).state = book,
                           ),
-                          itemCount: books.length,
-                          itemBuilder: (context, index) {
-                            final book = books[index];
-                            return StaggeredFadeInItem(
-                              index: index,
-                              child: BookCard(
-                                book: book,
-                                onTap: () {
-                                  ref.read(selectedBookProvider.notifier).state = book;
-                                },
-                              ),
-                            );
-                          },
                         ),
                       ],
                     );
@@ -338,53 +320,44 @@ class LibraryView extends ConsumerWidget {
                   return EmptyGroupMessage(title: title, icon: icon);
                 }
                 final names = groups.keys.toList()..sort();
-                return GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 250,
-                    childAspectRatio: 1.5,
-                    crossAxisSpacing: 24,
-                    mainAxisSpacing: 24,
-                  ),
-                  itemCount: names.length,
-                  itemBuilder: (context, index) {
-                    final name = names[index];
+                return LibraryGrid<String>(
+                  items: names,
+                  maxCrossAxisExtent: 250,
+                  childAspectRatio: 1.5,
+                  itemBuilder: (context, name, index) {
                     final count = groups[name]!.length;
-                    return StaggeredFadeInItem(
-                      index: index,
-                      child: Card(
-                        elevation: 0,
-                        color: theme.colorScheme.surfaceContainerLow,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(color: theme.colorScheme.outlineVariant),
-                        ),
-                        child: InkWell(
-                          onTap: () => ref.read(selectedProvider.notifier).state = name,
-                          borderRadius: BorderRadius.circular(16),
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  name,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                    return Card(
+                      elevation: 0,
+                      color: theme.colorScheme.surfaceContainerLow,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: theme.colorScheme.outlineVariant),
+                      ),
+                      child: InkWell(
+                        onTap: () => ref.read(selectedProvider.notifier).state = name,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                name,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '$count ${count == 1 ? 'book' : 'books'}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.primary,
-                                  ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '$count ${count == 1 ? 'book' : 'books'}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.primary,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -457,27 +430,13 @@ class LibraryView extends ConsumerWidget {
                 final books = groups[name] ?? [];
                 if (books.isEmpty) return const Center(child: Text('No books found.'));
 
-                return GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: gridSize,
-                    childAspectRatio: 0.65,
-                    crossAxisSpacing: 24,
-                    mainAxisSpacing: 32,
+                return LibraryGrid<Book>(
+                  items: books,
+                  maxCrossAxisExtent: gridSize,
+                  itemBuilder: (context, book, index) => BookCard(
+                    book: book,
+                    onTap: () => ref.read(selectedBookProvider.notifier).state = book,
                   ),
-                  itemCount: books.length,
-                  itemBuilder: (context, index) {
-                    final book = books[index];
-                    return StaggeredFadeInItem(
-                      index: index,
-                      child: BookCard(
-                        book: book,
-                        onTap: () {
-                          ref.read(selectedBookProvider.notifier).state = book;
-                        },
-                      ),
-                    );
-                  },
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -515,30 +474,18 @@ class LibraryView extends ConsumerWidget {
                 if (groups.isEmpty) {
                   return const EmptySeriesMessage();
                 }
-                final seriesList = groups.keys.toList();
-                return GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 220,
-                    childAspectRatio: 0.75,
-                    crossAxisSpacing: 32,
-                    mainAxisSpacing: 32,
+                final seriesList = groups.keys.toList()..sort();
+                return LibraryGrid<String>(
+                  items: seriesList,
+                  maxCrossAxisExtent: 220,
+                  childAspectRatio: 0.75,
+                  crossAxisSpacing: 32,
+                  mainAxisSpacing: 32,
+                  itemBuilder: (context, name, index) => SeriesStack(
+                    seriesName: name,
+                    books: groups[name]!,
+                    onTap: () => ref.read(selectedSeriesProvider.notifier).state = name,
                   ),
-                  itemCount: seriesList.length,
-                  itemBuilder: (context, index) {
-                    final seriesName = seriesList[index];
-                    final books = groups[seriesName]!;
-                    return StaggeredFadeInItem(
-                      index: index,
-                      child: SeriesStack(
-                        seriesName: seriesName,
-                        books: books,
-                        onTap: () {
-                          ref.read(selectedSeriesProvider.notifier).state = seriesName;
-                        },
-                      ),
-                    );
-                  },
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -598,27 +545,13 @@ class LibraryView extends ConsumerWidget {
                 final books = groups[seriesName] ?? [];
                 if (books.isEmpty) return const Center(child: Text('No books found in this series.'));
 
-                return GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: gridSize,
-                    childAspectRatio: 0.65,
-                    crossAxisSpacing: 24,
-                    mainAxisSpacing: 32,
+                return LibraryGrid<Book>(
+                  items: books,
+                  maxCrossAxisExtent: gridSize,
+                  itemBuilder: (context, book, index) => BookCard(
+                    book: book,
+                    onTap: () => ref.read(selectedBookProvider.notifier).state = book,
                   ),
-                  itemCount: books.length,
-                  itemBuilder: (context, index) {
-                    final book = books[index];
-                    return StaggeredFadeInItem(
-                      index: index,
-                      child: BookCard(
-                        book: book,
-                        onTap: () {
-                          ref.read(selectedBookProvider.notifier).state = book;
-                        },
-                      ),
-                    );
-                  },
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
