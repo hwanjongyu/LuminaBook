@@ -22,7 +22,7 @@ class MetadataService {
         ..publisher = epubBook.Schema?.Package?.Metadata?.Publishers?.join(', ')
         ..language = epubBook.Schema?.Package?.Metadata?.Languages?.join(', ')
         ..dateAdded = DateTime.now()
-        ..summary = _cleanSummary(epubBook.Schema?.Package?.Metadata?.Description)
+        ..summary = cleanSummary(epubBook.Schema?.Package?.Metadata?.Description)
         ..tags = _safeGetTags(epubBook);
 
       // Extract Series Info (Calibre Style)
@@ -44,10 +44,15 @@ class MetadataService {
     }
   }
 
-  static String? _cleanSummary(String? summary) {
+  @visibleForTesting
+  static String? cleanSummary(String? summary) {
     if (summary == null) return null;
-    // Remove HTML tags using a simple regex
-    final cleaned = summary.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    // Remove HTML tags, then collapse multiple spaces and trim
+    final cleaned = summary
+        .replaceAll(RegExp(r'<[^>]*>'), '')
+        .replaceAll(RegExp(r'&[^;]+;'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     return cleaned.isEmpty ? null : cleaned;
   }
 
