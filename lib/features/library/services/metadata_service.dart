@@ -60,13 +60,18 @@ class MetadataService {
     final metadata = epubBook.Schema?.Package?.Metadata;
     if (metadata == null) return;
 
-    // Look for meta tags with series info
+    // 1. MetaItems에서 다양한 시리즈 관련 태그 검사
     final metaItems = metadata.MetaItems;
     if (metaItems != null) {
       for (final item in metaItems) {
-        if (item.Name == 'calibre:series') {
+        final name = item.Name?.toLowerCase();
+        final property = item.Property?.toLowerCase();
+        
+        // Calibre 스타일 또는 표준 컬렉션 속성 검사
+        if (name == 'calibre:series' || property == 'belongs-to-collection' || name == 'series') {
           book.series = item.Content?.trim();
-        } else if (item.Name == 'calibre:series_index') {
+        } 
+        else if (name == 'calibre:series_index' || property == 'group-position' || name == 'series_index') {
           final indexStr = item.Content;
           if (indexStr != null) {
             book.seriesIndex = double.tryParse(indexStr)?.toInt();
@@ -74,6 +79,9 @@ class MetadataService {
         }
       }
     }
+
+    // 2. 만약 아직 시리즈를 못 찾았다면, 설명(Description)이나 제목에서 유추하는 로직을 추가할 수도 있으나,
+    // 현재는 메타데이터 태그 신뢰도를 높이는 방향으로 개선했습니다.
   }
 
   static List<String>? _safeGetTags(epub.EpubBook epubBook) {
