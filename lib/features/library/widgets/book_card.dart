@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 
-class BookCard extends StatelessWidget {
+class BookCard extends StatefulWidget {
   final Book book;
   final VoidCallback onTap;
 
@@ -13,54 +13,81 @@ class BookCard extends StatelessWidget {
   });
 
   @override
+  State<BookCard> createState() => _BookCardState();
+}
+
+class _BookCardState extends State<BookCard> {
+  bool _isHovered = false;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
-        onTap: onTap,
+        onTap: widget.onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Hero(
-                tag: 'book_cover_${book.id}',
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(51),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+              child: AnimatedScale(
+                scale: _isHovered ? 1.05 : 1.0,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                child: Hero(
+                  tag: 'book_cover_${widget.book.id}',
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _isHovered 
+                          ? theme.colorScheme.primary.withAlpha(128) 
+                          : Colors.transparent,
+                        width: 2,
                       ),
-                    ],
+                      boxShadow: [
+                        BoxShadow(
+                          color: _isHovered 
+                            ? theme.colorScheme.primary.withAlpha(51) 
+                            : Colors.black.withAlpha(51),
+                          blurRadius: _isHovered ? 24 : 12,
+                          offset: _isHovered ? const Offset(0, 8) : const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: widget.book.coverPath != null
+                        ? Image.file(
+                            File(widget.book.coverPath!),
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                _placeholder(theme),
+                          )
+                        : _placeholder(theme),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: book.coverPath != null
-                      ? Image.file(
-                          File(book.coverPath!),
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              _placeholder(theme),
-                        )
-                      : _placeholder(theme),
                 ),
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              book.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 200),
+              style: theme.textTheme.titleMedium!.copyWith(
                 fontWeight: FontWeight.bold,
+                color: _isHovered ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+              ),
+              child: Text(
+                widget.book.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (book.author != null)
+            if (widget.book.author != null)
               Text(
-                book.author!,
+                widget.book.author!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -75,7 +102,7 @@ class BookCard extends StatelessWidget {
 
   Widget _placeholder(ThemeData theme) {
     // Generate a consistent color based on the title
-    final hash = book.title.hashCode;
+    final hash = widget.book.title.hashCode;
     final hue = (hash % 360).toDouble();
     final color = HSVColor.fromAHSV(1.0, hue, 0.4, 0.6).toColor();
     final secondaryColor = HSVColor.fromAHSV(1.0, (hue + 40) % 360, 0.5, 0.4).toColor();
@@ -109,7 +136,7 @@ class BookCard extends StatelessWidget {
             children: [
               const SizedBox(height: 12),
               Text(
-                book.title.toUpperCase(),
+                widget.book.title.toUpperCase(),
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -129,7 +156,7 @@ class BookCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (book.author != null) ...[
+              if (widget.book.author != null) ...[
                 Container(
                   width: 30,
                   height: 2,
@@ -137,7 +164,7 @@ class BookCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  book.author!,
+                  widget.book.author!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

@@ -21,6 +21,36 @@ final seriesGroupsProvider =
 );
 
 typedef SeriesGroupsRef = AutoDisposeFutureProviderRef<Map<String, List<Book>>>;
+String _$authorGroupsHash() => r'bc6738243bce3cf81ada7ca719b8771f294aee13';
+
+/// See also [authorGroups].
+@ProviderFor(authorGroups)
+final authorGroupsProvider =
+    AutoDisposeFutureProvider<Map<String, List<Book>>>.internal(
+  authorGroups,
+  name: r'authorGroupsProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$authorGroupsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef AuthorGroupsRef = AutoDisposeFutureProviderRef<Map<String, List<Book>>>;
+String _$genreGroupsHash() => r'165a32c8b2a618c62e079248520d40072c0473d8';
+
+/// See also [genreGroups].
+@ProviderFor(genreGroups)
+final genreGroupsProvider =
+    AutoDisposeFutureProvider<Map<String, List<Book>>>.internal(
+  genreGroups,
+  name: r'genreGroupsProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product') ? null : _$genreGroupsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef GenreGroupsRef = AutoDisposeFutureProviderRef<Map<String, List<Book>>>;
 String _$recentBooksHash() => r'950f922a667cf1b7c17e14bd6a469a55616f9f6a';
 
 /// See also [recentBooks].
@@ -65,7 +95,7 @@ final libraryPathsProvider =
 );
 
 typedef LibraryPathsRef = AutoDisposeFutureProviderRef<List<LibraryPath>>;
-String _$libraryHash() => r'3523cceaad4a04365154212055fbbe6814c60501';
+String _$libraryHash() => r'8800d009845e85a60d43aaacdbe791f42f0dc586';
 
 /// See also [Library].
 @ProviderFor(Library)

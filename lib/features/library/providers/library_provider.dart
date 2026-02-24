@@ -67,6 +67,38 @@ Future<Map<String, List<Book>>> seriesGroups(SeriesGroupsRef ref) async {
 }
 
 @riverpod
+Future<Map<String, List<Book>>> authorGroups(AuthorGroupsRef ref) async {
+  final booksAsync = ref.watch(libraryProvider);
+  return booksAsync.maybeWhen(
+    data: (books) {
+      final groups = <String, List<Book>>{};
+      for (final book in books) {
+        final author = book.author ?? 'Unknown Author';
+        groups.putIfAbsent(author, () => []).add(book);
+      }
+      return groups;
+    },
+    orElse: () => {},
+  );
+}
+
+@riverpod
+Future<Map<String, List<Book>>> genreGroups(GenreGroupsRef ref) async {
+  final booksAsync = ref.watch(libraryProvider);
+  return booksAsync.maybeWhen(
+    data: (books) {
+      final groups = <String, List<Book>>{};
+      for (final book in books) {
+        final genre = book.genre ?? 'Uncategorized';
+        groups.putIfAbsent(genre, () => []).add(book);
+      }
+      return groups;
+    },
+    orElse: () => {},
+  );
+}
+
+@riverpod
 Future<List<Book>> recentBooks(RecentBooksRef ref) async {
   final booksAsync = ref.watch(libraryProvider);
   return booksAsync.maybeWhen(

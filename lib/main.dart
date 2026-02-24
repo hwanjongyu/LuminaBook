@@ -64,6 +64,8 @@ class LuminaApp extends ConsumerWidget {
 
 final activeTabProvider = StateProvider<String>((ref) => 'All Books');
 final selectedSeriesProvider = StateProvider<String?>((ref) => null);
+final selectedAuthorProvider = StateProvider<String?>((ref) => null);
+final selectedGenreProvider = StateProvider<String?>((ref) => null);
 final selectedBookProvider = StateProvider<Book?>((ref) => null);
 
 enum ReaderTheme { light, sepia, dark }
@@ -101,37 +103,50 @@ class MainLayout extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 32),
-                    SidebarItem(
-                      icon: Icons.library_books,
-                      label: 'All Books',
-                      isActive: activeTab == 'All Books',
-                      onTap: () {
-                        ref.read(selectedSeriesProvider.notifier).state = null;
-                        ref.read(activeTabProvider.notifier).state = 'All Books';
-                      },
-                    ),
-                    SidebarItem(
-                      icon: Icons.collections_bookmark,
-                      label: 'Series',
-                      isActive: activeTab == 'Series',
-                      onTap: () {
-                        ref.read(selectedSeriesProvider.notifier).state = null;
-                        ref.read(activeTabProvider.notifier).state = 'Series';
-                      },
-                    ),
-                    SidebarItem(
-                      icon: Icons.person,
-                      label: 'Authors',
-                      isActive: activeTab == 'Authors',
-                      onTap: () => ref.read(activeTabProvider.notifier).state = 'Authors',
-                    ),
-                    SidebarItem(
-                      icon: Icons.category,
-                      label: 'Genres',
-                      isActive: activeTab == 'Genres',
-                      onTap: () => ref.read(activeTabProvider.notifier).state = 'Genres',
-                    ),
-                    SidebarItem(
+                                    SidebarItem(
+                                      icon: Icons.library_books,
+                                      label: 'All Books',
+                                      isActive: activeTab == 'All Books',
+                                      onTap: () {
+                                        ref.read(selectedSeriesProvider.notifier).state = null;
+                                        ref.read(selectedAuthorProvider.notifier).state = null;
+                                        ref.read(selectedGenreProvider.notifier).state = null;
+                                        ref.read(activeTabProvider.notifier).state = 'All Books';
+                                      },
+                                    ),
+                                    SidebarItem(
+                                      icon: Icons.collections_bookmark,
+                                      label: 'Series',
+                                      isActive: activeTab == 'Series',
+                                      onTap: () {
+                                        ref.read(selectedSeriesProvider.notifier).state = null;
+                                        ref.read(selectedAuthorProvider.notifier).state = null;
+                                        ref.read(selectedGenreProvider.notifier).state = null;
+                                        ref.read(activeTabProvider.notifier).state = 'Series';
+                                      },
+                                    ),
+                                    SidebarItem(
+                                      icon: Icons.person,
+                                      label: 'Authors',
+                                      isActive: activeTab == 'Authors',
+                                      onTap: () {
+                                        ref.read(selectedSeriesProvider.notifier).state = null;
+                                        ref.read(selectedAuthorProvider.notifier).state = null;
+                                        ref.read(selectedGenreProvider.notifier).state = null;
+                                        ref.read(activeTabProvider.notifier).state = 'Authors';
+                                      },
+                                    ),
+                                    SidebarItem(
+                                      icon: Icons.category,
+                                      label: 'Genres',
+                                      isActive: activeTab == 'Genres',
+                                      onTap: () {
+                                        ref.read(selectedSeriesProvider.notifier).state = null;
+                                        ref.read(selectedAuthorProvider.notifier).state = null;
+                                        ref.read(selectedGenreProvider.notifier).state = null;
+                                        ref.read(activeTabProvider.notifier).state = 'Genres';
+                                      },
+                                    ),                    SidebarItem(
                       icon: Icons.bar_chart,
                       label: 'Stats',
                       isActive: activeTab == 'Stats',
@@ -383,14 +398,32 @@ class LibraryView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activeTab = ref.watch(activeTabProvider);
     final selectedSeries = ref.watch(selectedSeriesProvider);
+    final selectedAuthor = ref.watch(selectedAuthorProvider);
+    final selectedGenre = ref.watch(selectedGenreProvider);
     final theme = Theme.of(context);
 
     if (selectedSeries != null) {
       return _buildSeriesDetailView(context, ref, selectedSeries);
     }
+    
+    if (selectedAuthor != null) {
+      return _buildGroupDetailView(context, ref, 'Author', selectedAuthor, authorGroupsProvider, selectedAuthorProvider);
+    }
+
+    if (selectedGenre != null) {
+      return _buildGroupDetailView(context, ref, 'Genre', selectedGenre, genreGroupsProvider, selectedGenreProvider);
+    }
 
     if (activeTab == 'Series') {
       return _buildSeriesView(context, ref);
+    }
+    
+    if (activeTab == 'Authors') {
+      return _buildAuthorsView(context, ref);
+    }
+
+    if (activeTab == 'Genres') {
+      return _buildGenresView(context, ref);
     }
 
     return Container(
@@ -560,6 +593,206 @@ class LibraryView extends ConsumerWidget {
                   error: (err, stack) => Center(child: Text('Error: $err')),
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAuthorsView(BuildContext context, WidgetRef ref) {
+    return _buildGroupedGridView(
+      context, 
+      ref, 
+      'Authors', 
+      authorGroupsProvider, 
+      selectedAuthorProvider,
+      Icons.person,
+    );
+  }
+
+  Widget _buildGenresView(BuildContext context, WidgetRef ref) {
+    return _buildGroupedGridView(
+      context, 
+      ref, 
+      'Genres', 
+      genreGroupsProvider, 
+      selectedGenreProvider,
+      Icons.category,
+    );
+  }
+
+  Widget _buildGroupedGridView(
+    BuildContext context, 
+    WidgetRef ref, 
+    String title, 
+    ProviderListenable<AsyncValue<Map<String, List<Book>>>> provider,
+    StateProvider<String?> selectedProvider,
+    IconData icon,
+  ) {
+    final groupsAsync = ref.watch(provider);
+    final theme = Theme.of(context);
+
+    return Container(
+      color: theme.colorScheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 48),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Text(
+              title,
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: groupsAsync.when(
+              data: (groups) {
+                if (groups.isEmpty) {
+                  return EmptyGroupMessage(title: title, icon: icon);
+                }
+                final names = groups.keys.toList()..sort();
+                return GridView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 250,
+                    childAspectRatio: 1.5,
+                    crossAxisSpacing: 24,
+                    mainAxisSpacing: 24,
+                  ),
+                  itemCount: names.length,
+                  itemBuilder: (context, index) {
+                    final name = names[index];
+                    final count = groups[name]!.length;
+                    return Card(
+                      elevation: 0,
+                      color: theme.colorScheme.surfaceContainerLow,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: theme.colorScheme.outlineVariant),
+                      ),
+                      child: InkWell(
+                        onTap: () => ref.read(selectedProvider.notifier).state = name,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                name,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '$count ${count == 1 ? 'book' : 'books'}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Center(child: Text('Error: $err')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGroupDetailView(
+    BuildContext context, 
+    WidgetRef ref, 
+    String type,
+    String name, 
+    ProviderListenable<AsyncValue<Map<String, List<Book>>>> provider,
+    StateProvider<String?> selectedProvider,
+  ) {
+    final groupsAsync = ref.watch(provider);
+    final theme = Theme.of(context);
+
+    return Container(
+      color: theme.colorScheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 48),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () => ref.read(selectedProvider.notifier).state = null,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '$type Collection',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: groupsAsync.when(
+              data: (groups) {
+                final books = groups[name] ?? [];
+                if (books.isEmpty) return const Center(child: Text('No books found.'));
+
+                return GridView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 200,
+                    childAspectRatio: 0.65,
+                    crossAxisSpacing: 24,
+                    mainAxisSpacing: 32,
+                  ),
+                  itemCount: books.length,
+                  itemBuilder: (context, index) {
+                    final book = books[index];
+                    return BookCard(
+                      book: book,
+                      onTap: () {
+                        ref.read(selectedBookProvider.notifier).state = book;
+                      },
+                    );
+                  },
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Center(child: Text('Error: $err')),
             ),
           ),
         ],
@@ -1149,6 +1382,35 @@ class EmptySeriesMessage extends StatelessWidget {
           SizedBox(height: 8),
           Text(
             'Add EPUBs with series metadata to see them grouped here.',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class EmptyGroupMessage extends StatelessWidget {
+  final String title;
+  final IconData icon;
+
+  const EmptyGroupMessage({super.key, required this.title, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 64, color: Colors.grey),
+          const SizedBox(height: 16),
+          Text(
+            'No $title found',
+            style: const TextStyle(fontSize: 18, color: Colors.grey),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Try scanning more folders in settings.',
             style: TextStyle(color: Colors.grey),
           ),
         ],
