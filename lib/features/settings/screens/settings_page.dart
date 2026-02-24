@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lumina_book/core/database/database_service.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
 import 'package:lumina_book/features/library/services/scanner_service.dart';
-
-// main.dart에서 정의된 provider들 (나중에 feature별로 이동 고려)
-final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
+import 'package:lumina_book/features/settings/providers/settings_provider.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -90,27 +88,34 @@ class SettingsPage extends ConsumerWidget {
                   const Text('Application Theme Mode'),
                   const SizedBox(height: 16),
                   Center(
-                    child: SegmentedButton<ThemeMode>(
-                      segments: const [
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.system,
-                          label: Text('System'),
-                          icon: Icon(Icons.brightness_auto),
-                        ),
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.light,
-                          label: Text('Light'),
-                          icon: Icon(Icons.light_mode),
-                        ),
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.dark,
-                          label: Text('Dark'),
-                          icon: Icon(Icons.dark_mode),
-                        ),
-                      ],
-                      selected: {ref.watch(themeModeProvider)},
-                      onSelectionChanged: (Set<ThemeMode> newSelection) {
-                        ref.read(themeModeProvider.notifier).state = newSelection.first;
+                    child: Consumer(
+                      builder: (context, ref, child) {
+                        final settingsAsync = ref.watch(settingsProvider);
+                        final currentMode = settingsAsync.valueOrNull?.themeMode ?? ThemeMode.system;
+
+                        return SegmentedButton<ThemeMode>(
+                          segments: const [
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.system,
+                              label: Text('System'),
+                              icon: Icon(Icons.brightness_auto),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.light,
+                              label: Text('Light'),
+                              icon: Icon(Icons.light_mode),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.dark,
+                              label: Text('Dark'),
+                              icon: Icon(Icons.dark_mode),
+                            ),
+                          ],
+                          selected: {currentMode},
+                          onSelectionChanged: (Set<ThemeMode> newSelection) {
+                            ref.read(settingsProvider.notifier).setThemeMode(newSelection.first);
+                          },
+                        );
                       },
                     ),
                   ),

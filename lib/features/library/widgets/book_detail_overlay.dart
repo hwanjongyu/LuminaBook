@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lumina_book/features/library/models/book.dart';
-import 'package:lumina_book/features/reader/screens/reader_view.dart';
 
 class BookDetailOverlay extends ConsumerWidget {
   final Book book;
@@ -116,15 +116,7 @@ class BookDetailOverlay extends ConsumerWidget {
                           children: [
                             ElevatedButton.icon(
                               onPressed: () {
-                                Navigator.of(context).push(
-                                  PageRouteBuilder(
-                                    pageBuilder: (context, animation, secondaryAnimation) => 
-                                      ReaderView(book: book),
-                                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                                      return FadeTransition(opacity: animation, child: child);
-                                    },
-                                  ),
-                                );
+                                context.push('/reader', extra: book);
                               },
                               icon: const Icon(Icons.menu_book),
                               label: const Text('Read Now'),

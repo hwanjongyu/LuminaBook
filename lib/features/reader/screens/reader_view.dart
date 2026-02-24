@@ -3,14 +3,12 @@ import 'dart:io';
 import 'package:epub_view/epub_view.dart' hide Image;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lumina_book/features/home/screens/main_layout.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
+import 'package:lumina_book/features/reader/models/reader_settings.dart';
 import 'package:lumina_book/features/reader/providers/reader_provider.dart';
-
-enum ReaderTheme { light, sepia, dark }
-
-final readerThemeProvider = StateProvider<ReaderTheme>((ref) => ReaderTheme.light);
-final readerFontSizeProvider = StateProvider<double>((ref) => 18.0);
+import 'package:lumina_book/features/settings/providers/settings_provider.dart';
 
 class ReaderView extends ConsumerStatefulWidget {
   final Book book;
@@ -60,6 +58,13 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
     final cfi = _epubController.generateEpubCfi();
     ref.read(readerNotifierProvider.notifier).endSession(cfi);
     Navigator.of(context).pop();
+
+    // Delay clearing selected book to allow transition to finish
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        ref.read(selectedBookProvider.notifier).state = null;
+      }
+    });
   }
 
   @override
@@ -143,8 +148,10 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
           ),
           body: Consumer(
             builder: (context, ref, child) {
-              final theme = ref.watch(readerThemeProvider);
-              final fontSize = ref.watch(readerFontSizeProvider);
+              final settingsAsync = ref.watch(settingsProvider);
+              final settings = settingsAsync.valueOrNull;
+              final theme = settings?.readerTheme ?? ReaderTheme.light;
+              final fontSize = settings?.readerFontSize ?? 18.0;
               
               Color bgColor;
               Color textColor;
@@ -232,56 +239,65 @@ class _ReaderViewState extends ConsumerState<ReaderView> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Reader Settings'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Background Theme'),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        content: Consumer(
+          builder: (context, ref, child) {
+            final settingsAsync = ref.watch(settingsProvider);
+            final settings = settingsAsync.valueOrNull;
+            final currentTheme = settings?.readerTheme ?? ReaderTheme.light;
+            final currentFontSize = settings?.readerFontSize ?? 18.0;
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ReaderThemeOption(
-                  theme: ReaderTheme.light,
-                  color: Colors.white,
-                  isSelected: ref.watch(readerThemeProvider) == ReaderTheme.light,
-                  onTap: () => ref.read(readerThemeProvider.notifier).state = ReaderTheme.light,
+                const Text('Background Theme'),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    ReaderThemeOption(
+                      theme: ReaderTheme.light,
+                      color: Colors.white,
+                      isSelected: currentTheme == ReaderTheme.light,
+                      onTap: () => ref.read(settingsProvider.notifier).setReaderTheme(ReaderTheme.light),
+                    ),
+                    ReaderThemeOption(
+                      theme: ReaderTheme.sepia,
+                      color: const Color(0xFFF4ECD8),
+                      isSelected: currentTheme == ReaderTheme.sepia,
+                      onTap: () => ref.read(settingsProvider.notifier).setReaderTheme(ReaderTheme.sepia),
+                    ),
+                    ReaderThemeOption(
+                      theme: ReaderTheme.dark,
+                      color: const Color(0xFF121212),
+                      isSelected: currentTheme == ReaderTheme.dark,
+                      onTap: () => ref.read(settingsProvider.notifier).setReaderTheme(ReaderTheme.dark),
+                    ),
+                  ],
                 ),
-                ReaderThemeOption(
-                  theme: ReaderTheme.sepia,
-                  color: const Color(0xFFF4ECD8),
-                  isSelected: ref.watch(readerThemeProvider) == ReaderTheme.sepia,
-                  onTap: () => ref.read(readerThemeProvider.notifier).state = ReaderTheme.sepia,
-                ),
-                ReaderThemeOption(
-                  theme: ReaderTheme.dark,
-                  color: const Color(0xFF121212),
-                  isSelected: ref.watch(readerThemeProvider) == ReaderTheme.dark,
-                  onTap: () => ref.read(readerThemeProvider.notifier).state = ReaderTheme.dark,
+                const SizedBox(height: 32),
+                const Text('Font Size'),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.remove),
+                      onPressed: () => ref.read(settingsProvider.notifier).setReaderFontSize(currentFontSize > 12 ? currentFontSize - 2 : currentFontSize),
+                    ),
+                    Expanded(
+                      child: Text(
+                        currentFontSize.toInt().toString(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      onPressed: () => ref.read(settingsProvider.notifier).setReaderFontSize(currentFontSize < 40 ? currentFontSize + 2 : currentFontSize),
+                    ),
+                  ],
                 ),
               ],
-            ),
-            const SizedBox(height: 32),
-            const Text('Font Size'),
-            Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.remove),
-                  onPressed: () => ref.read(readerFontSizeProvider.notifier).update((s) => s > 12 ? s - 2 : s),
-                ),
-                Expanded(
-                  child: Text(
-                    ref.watch(readerFontSizeProvider).toInt().toString(),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: () => ref.read(readerFontSizeProvider.notifier).update((s) => s < 40 ? s + 2 : s),
-                ),
-              ],
-            ),
-          ],
+            );
+          },
         ),
         actions: [
           TextButton(

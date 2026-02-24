@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lumina_book/core/navigation/app_router.dart';
 import 'package:lumina_book/core/theme/app_theme.dart';
-import 'package:lumina_book/features/home/screens/main_layout.dart';
-import 'package:lumina_book/features/settings/screens/settings_page.dart';
+import 'package:lumina_book/features/settings/providers/settings_provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 void main() async {
@@ -39,15 +39,16 @@ class LuminaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeModeProvider);
+    final settingsAsync = ref.watch(settingsProvider);
+    final router = ref.watch(appRouterProvider);
     
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'LuminaBook',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: themeMode,
-      home: const MainLayout(),
+      themeMode: settingsAsync.valueOrNull?.themeMode ?? ThemeMode.system,
+      routerConfig: router,
     );
   }
 }

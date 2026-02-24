@@ -5,64 +5,59 @@ LuminaBook is a desktop-first EPUB library manager and reader built using Flutte
 
 ## 2. Technical Stack
 - **Framework:** Flutter (Desktop - Windows, macOS, Linux)
-- **State Management:** `flutter_riverpod` (v2+)
+- **State Management:** `flutter_riverpod` (v2+) with Riverpod Generator
+- **Navigation:** `go_router` (Declarative routing)
 - **Local Database:** `Isar` (High-performance NoSQL)
 - **EPUB Parsing:** `epubx` (Metadata extraction) & `epub_view` (Rendering)
-- **Local Storage:** `path_provider`
+- **Local Storage:** `path_provider` & `shared_preferences` (Persistence)
 - **Native Integration:** `window_manager` (Title bar/Window controls)
 
-## 3. Architecture: Clean Feature-First
-We will follow a feature-based structure to ensure scalability:
+## 3. Architecture: Clean Feature-First (Modernized)
+We follow a feature-based structure to ensure scalability and separation of concerns:
 ```text
 lib/
-├── core/               # Shared utilities, theme, constants
+├── core/               # Shared utilities, theme, database, navigation (router)
 ├── features/
-│   ├── library/        # Bookshelf, Folder Sync, Metadata
-│   ├── reader/         # Text rendering, themes, progress
-│   ├── search/         # Filtering and global search
-│   └── settings/       # Path management, UI preferences
-├── main.dart
+│   ├── home/           # Main layout, sidebar, shell routing
+│   ├── library/        # Bookshelf, Folder Sync, Metadata models
+│   ├── reader/         # Reader screen, session logic, bookmarks
+│   ├── stats/          # Reading analytics and statistics
+│   └── settings/       # Path management, persistent preferences
+├── main.dart           # Slim entry point
 ```
 
 ## 4. Phase 1: MVP & Infrastructure
-### 4.1. Project Initialization
-- [ ] Initialize Flutter project.
-- [ ] Setup `pubspec.yaml` with core dependencies.
-- [ ] Configure `window_manager` for native desktop feel.
+- [x] Initialize Flutter project.
+- [x] Setup `pubspec.yaml` with core dependencies.
+- [x] Configure `window_manager` for native desktop feel.
+- [x] Define Isar schemas: `Book`, `LibraryPath`.
+- [x] Implement recursive file scanner for `.epub` files.
+- [x] Metadata extraction logic using `epubx`.
 
-### 4.2. Data Layer & Models
-- [ ] Define Isar schemas: `Book`, `Series`, `Author`, `Genre`.
-- [ ] Implement `LibraryDatabase` service for CRUD operations.
+## 5. Phase 2: Advanced Organization & UI
+- [x] Responsive grid layout for book covers with hover effects.
+- [x] Sidebar navigation (All Books, Series, Authors, Genres).
+- [x] Grouping logic for Authors and Genres.
+- [x] "Series" visual stacks and detail views.
 
-### 4.3. Library Sync Engine (Core Logic)
-- [ ] Implement recursive file scanner for `.epub` files.
-- [ ] Metadata extraction logic using `epubx` (Title, Author, Cover).
-- [ ] Image storage management (storing extracted covers in app data).
+## 6. Phase 3: Reading Experience & Polish
+- [x] Integration of `epub_view` with theme support.
+- [x] Persistent "Last Read Position" logic (Session-based).
+- [x] Reader bookmarks system.
+- [x] Hero animations for opening books.
+- [x] Right-click desktop context menus for file management.
 
-## 5. Phase 2: Bookshelf UI
-### 5.1. The Bookshelf Grid
-- [ ] Responsive grid layout for book covers.
-- [ ] Hover effects and "Premium" card design.
-- [ ] Sidebar navigation (All Books, Favorites, Recent).
-
-### 5.2. Series Grouping
-- [ ] Logic to identify series from metadata.
-- [ ] "Stack" visual component for series.
-
-## 6. Phase 3: Reading Experience
-### 6.1. Reader View
-- [ ] Integration of `epub_view`.
-- [ ] Persistent "Last Read Position" logic.
-- [ ] Theme switching (Sepia, Dark, Light) within the reader.
-
-## 7. Phase 4: Search & Polish
-- [ ] Global search across all fields.
-- [ ] Hero animations for opening books.
-- [ ] Right-click context menus for library management.
+## 7. Phase 4: Refactoring & Technical Debt (Completed)
+- [x] **Modularization:** Split `main.dart` into feature-specific files.
+- [x] **Logic Separation:** Decoupled business logic (ReaderNotifier) from UI.
+- [x] **Testing:** Established unit testing framework for core services.
+- [x] **Declarative Routing:** Implemented `go_router` with `StatefulShellRoute`.
+- [x] **Persistence:** Implemented `SharedPreferences` for app settings.
 
 ---
 
-## Next Steps for AI Assistant:
-1. Initialize the Flutter project: `flutter create --platforms=windows,macos,linux .`
-2. Configure dependencies in `pubspec.yaml`.
-3. Create the folder structure and core theme.
+## Next Steps:
+1. **Resource Cleanup:** Implement logic to delete cover images when a book is removed.
+2. **Localization:** Add `intl` support for multi-language UI.
+3. **Advanced Reader:** Support for highlights and annotations.
+4. **Packaging:** Create production installers (.deb, .msi, .dmg).

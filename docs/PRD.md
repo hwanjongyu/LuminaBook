@@ -2,89 +2,68 @@
 
 ## 1. Executive Summary
 
-**LuminaBook** is a cross-platform desktop application (Windows, macOS, Linux) designed to manage and read local EPUB files. It focuses on a highly visual "Bookshelf" experience, providing automated organization by metadata (Author, Genre, Series) and a seamless built-in reading experience.
+**LuminaBook** is a cross-platform desktop application designed to manage and read local EPUB files. It focuses on a highly visual "Bookshelf" experience, providing automated organization and a seamless built-in reading experience with a premium desktop feel.
 
 ---
 
 ## 2. Target Audience
 
-* **Avid Readers:** Users with large local collections of ebooks.
+* **Avid Readers:** Users with large local EPUB collections.
 * **Collectors:** Users who value visual organization (cover art, series grouping).
-* **Privacy-Conscious Users:** Users who prefer local file management over cloud-based proprietary silos.
+* **Privacy-Conscious Users:** Users who prefer local file management over cloud silos.
 
 ---
 
-## 3. Core Features & Requirements
+## 3. Core Features
 
-### 3.1 Library Management (The "Bookshelf")
-
-* **Folder Monitoring:** Users can designate one or more local folders for the app to scan.
-* **Metadata Extraction:** Automatically extract Title, Author, Genre, Series, and Cover Art from EPUB files.
-* **View Modes:**
-* **Flat View:** A simple grid of all books sorted by date added or title.
-* **Grouped View:** Hierarchical navigation: **Genre > Author > Series**.
-
-
-* **Visual Shelf:** Render high-quality book covers in a responsive grid that mimics a physical library shelf.
+### 3.1 Library Management
+* **Folder Monitoring:** Designated local folders are scanned recursively for EPUBs.
+* **Automated Metadata:** Extraction of Title, Author, Genre, Series, and Cover Art.
+* **Dynamic Views:** Flat grid of all books or grouped navigation (Series, Author, Genre).
+* **Visual Polish:** High-quality covers with hover scaling, shadow effects, and read progress indicators.
 
 ### 3.2 EPUB Reader
+* **Native Rendering:** Clean interface via `epub_view`.
+* **Session Persistence:** Remembers last read position and total reading time.
+* **Personalization:** Support for Light, Sepia, and Dark themes with adjustable font sizes.
+* **Navigation:** Table of Contents and a robust Bookmarking system.
 
-* **Native Rendering:** A clean, customizable reading interface.
-* **Customization:** Change font size, font family (serif/sans-serif), line spacing, and themes (Light, Dark, Sepia).
-* **Navigation:** Table of Contents (ToC) support and a progress slider.
-* **Local State:** Remember the last read page/position for every book.
-
-### 3.3 Search & Filter
-
-* **Global Search:** Instant search by title, author, or series name.
-* **Filtering:** Filter library by genre or read/unread status.
+### 3.3 Desktop Integration
+* **Native Feel:** Custom window controls and native title bars.
+* **Context Menus:** Right-click support for file operations (Open in Folder, Remove).
+* **Responsive Design:** Adaptive grid that handles window resizing smoothly.
 
 ---
 
-## 4. Technical Stack (Flutter Desktop)
+## 4. Technical Stack
 
 * **Framework:** Flutter (Desktop)
-* **Database:** `sqflite` (via `sqflite_common_ffi`) or `Isar` for fast, local metadata caching.
-* **EPUB Parsing:** `epub_view` or `m_epub` (Dart-native EPUB parsing).
-* **State Management:** `Riverpod` or `Provider` for reactive library updates.
-* **File I/O:** `path_provider` and standard Dart `dart:io` for local file system access.
+* **Database:** Isar (Local metadata caching)
+* **Navigation:** go_router (Declarative routing)
+* **State Management:** Riverpod (Functional and reactive state)
+* **Persistence:** SharedPreferences (App settings)
+* **Testing:** flutter_test & Mockito
 
 ---
 
-## 5. User Interface (UI) Requirements
+## 5. Implementation Status
 
-* **Responsive Grid:** The bookshelf must adapt smoothly to window resizing.
-* **Sidebar Navigation:** Quick access to "All Books," "Genres," "Authors," and "Settings."
-* **Series Stacks:** Visual representation of a "Series" (e.g., a stacked card effect) that expands when clicked.
-* **Desktop Integration:** Native title bars, window controls, and right-click context menus for file operations.
+### ✅ Completed
+* Modern modular architecture (feature-first).
+* Core scanning engine and metadata parser.
+* Full Bookshelf UI with animations and grouping.
+* Reader with themes, bookmarks, and auto-save.
+* Persistent app settings and navigation.
 
----
-
-## 6. Implementation Roadmap
-
-### Phase 1: MVP (Minimum Viable Product)
-
-* [ ] Implement local folder picking and recursive file scanning.
-* [ ] Basic EPUB metadata extraction and SQLite caching.
-* [ ] Simple GridView display of book covers.
-* [ ] Basic Reader view (Text only).
-
-### Phase 2: Advanced Organization
-
-* [ ] Implement Genre/Author/Series grouping logic.
-* [ ] Add "Series" visual stacks on the shelf.
-* [ ] Search and basic filtering functionality.
-
-### Phase 3: Polishing & Performance
-
-* [ ] Image caching for book covers to ensure 60FPS scrolling.
-* [ ] Advanced Reader features (Highlights, Bookmarks).
-* [ ] Multi-platform packaging (.msi, .dmg, .deb).
+### 🔜 Planned
+* Resource cleanup (automatic cover deletion).
+* Localization (i18n).
+* Multi-platform installers.
 
 ---
 
-## 7. Success Metrics
+## 6. Success Metrics
 
-* **Performance:** Ability to render 500+ books with covers without UI lag.
-* **Accuracy:** >95% success rate in correctly identifying EPUB metadata.
-* **Usability:** User can go from "Open App" to "Reading a Book" in under 3 clicks.
+* **Performance:** Smooth 60FPS scrolling with 500+ books.
+* **UX:** Transition from "App Launch" to "Reading" in under 3 clicks.
+* **Robustness:** 100% persistence of reading progress and user settings.

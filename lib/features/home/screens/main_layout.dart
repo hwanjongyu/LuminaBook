@@ -1,27 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lumina_book/features/home/widgets/sidebar_item.dart';
 import 'package:lumina_book/features/library/models/book.dart';
-import 'package:lumina_book/features/library/screens/library_view.dart';
 import 'package:lumina_book/features/library/services/scanner_service.dart';
 import 'package:lumina_book/features/library/widgets/book_detail_overlay.dart';
-import 'package:lumina_book/features/settings/screens/settings_page.dart';
-import 'package:lumina_book/features/stats/screens/stats_view.dart';
 
-// 전역 Provider 정의 (main.dart에서 이리로 이동)
-final activeTabProvider = StateProvider<String>((ref) => 'All Books');
+// 전역 Provider 정의 (선택 상태 관리는 유지)
 final selectedSeriesProvider = StateProvider<String?>((ref) => null);
 final selectedAuthorProvider = StateProvider<String?>((ref) => null);
 final selectedGenreProvider = StateProvider<String?>((ref) => null);
 final selectedBookProvider = StateProvider<Book?>((ref) => null);
 
 class MainLayout extends ConsumerWidget {
-  const MainLayout({super.key});
+  final StatefulNavigationShell navigationShell;
+
+  const MainLayout({
+    super.key,
+    required this.navigationShell,
+  });
+
+  void _onTap(int index) {
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final activeTab = ref.watch(activeTabProvider);
     final selectedBook = ref.watch(selectedBookProvider);
+    final activeIndex = navigationShell.currentIndex;
 
     return Stack(
       children: [
@@ -46,52 +55,52 @@ class MainLayout extends ConsumerWidget {
                     SidebarItem(
                       icon: Icons.library_books,
                       label: 'All Books',
-                      isActive: activeTab == 'All Books',
+                      isActive: activeIndex == 0,
                       onTap: () {
                         ref.read(selectedSeriesProvider.notifier).state = null;
                         ref.read(selectedAuthorProvider.notifier).state = null;
                         ref.read(selectedGenreProvider.notifier).state = null;
-                        ref.read(activeTabProvider.notifier).state = 'All Books';
+                        _onTap(0);
                       },
                     ),
                     SidebarItem(
                       icon: Icons.collections_bookmark,
                       label: 'Series',
-                      isActive: activeTab == 'Series',
+                      isActive: activeIndex == 1,
                       onTap: () {
                         ref.read(selectedSeriesProvider.notifier).state = null;
                         ref.read(selectedAuthorProvider.notifier).state = null;
                         ref.read(selectedGenreProvider.notifier).state = null;
-                        ref.read(activeTabProvider.notifier).state = 'Series';
+                        _onTap(1);
                       },
                     ),
                     SidebarItem(
                       icon: Icons.person,
                       label: 'Authors',
-                      isActive: activeTab == 'Authors',
+                      isActive: activeIndex == 2,
                       onTap: () {
                         ref.read(selectedSeriesProvider.notifier).state = null;
                         ref.read(selectedAuthorProvider.notifier).state = null;
                         ref.read(selectedGenreProvider.notifier).state = null;
-                        ref.read(activeTabProvider.notifier).state = 'Authors';
+                        _onTap(2);
                       },
                     ),
                     SidebarItem(
                       icon: Icons.category,
                       label: 'Genres',
-                      isActive: activeTab == 'Genres',
+                      isActive: activeIndex == 3,
                       onTap: () {
                         ref.read(selectedSeriesProvider.notifier).state = null;
                         ref.read(selectedAuthorProvider.notifier).state = null;
                         ref.read(selectedGenreProvider.notifier).state = null;
-                        ref.read(activeTabProvider.notifier).state = 'Genres';
+                        _onTap(3);
                       },
                     ),
                     SidebarItem(
                       icon: Icons.bar_chart,
                       label: 'Stats',
-                      isActive: activeTab == 'Stats',
-                      onTap: () => ref.read(activeTabProvider.notifier).state = 'Stats',
+                      isActive: activeIndex == 4,
+                      onTap: () => _onTap(4),
                     ),
                     const Spacer(),
                     Consumer(
@@ -157,8 +166,8 @@ class MainLayout extends ConsumerWidget {
                     SidebarItem(
                       icon: Icons.settings,
                       label: 'Settings',
-                      isActive: activeTab == 'Settings',
-                      onTap: () => ref.read(activeTabProvider.notifier).state = 'Settings',
+                      isActive: activeIndex == 5,
+                      onTap: () => _onTap(5),
                     ),
                     const SizedBox(height: 24),
                   ],
@@ -166,20 +175,7 @@ class MainLayout extends ConsumerWidget {
               ),
               // Main Content Area
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: activeTab == 'Settings' 
-                      ? const SettingsPage() 
-                      : activeTab == 'Stats' 
-                          ? const StatsView() 
-                          : LibraryView(
-                              activeTabProvider: activeTabProvider,
-                              selectedSeriesProvider: selectedSeriesProvider,
-                              selectedAuthorProvider: selectedAuthorProvider,
-                              selectedGenreProvider: selectedGenreProvider,
-                              selectedBookProvider: selectedBookProvider,
-                            ),
-                ),
+                child: navigationShell,
               ),
             ],
           ),

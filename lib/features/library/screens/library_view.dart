@@ -1,29 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lumina_book/features/home/screens/main_layout.dart';
 import 'package:lumina_book/features/library/models/book.dart';
 import 'package:lumina_book/features/library/providers/library_provider.dart';
 import 'package:lumina_book/features/library/widgets/book_card.dart';
 import 'package:lumina_book/features/library/widgets/series_stack.dart';
 
 class LibraryView extends ConsumerWidget {
-  final StateProvider<String> activeTabProvider;
-  final StateProvider<String?> selectedSeriesProvider;
-  final StateProvider<String?> selectedAuthorProvider;
-  final StateProvider<String?> selectedGenreProvider;
-  final StateProvider<Book?> selectedBookProvider;
+  final String tab;
 
   const LibraryView({
     super.key,
-    required this.activeTabProvider,
-    required this.selectedSeriesProvider,
-    required this.selectedAuthorProvider,
-    required this.selectedGenreProvider,
-    required this.selectedBookProvider,
+    required this.tab,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final activeTab = ref.watch(activeTabProvider);
     final selectedSeries = ref.watch(selectedSeriesProvider);
     final selectedAuthor = ref.watch(selectedAuthorProvider);
     final selectedGenre = ref.watch(selectedGenreProvider);
@@ -41,15 +33,15 @@ class LibraryView extends ConsumerWidget {
       return _buildGroupDetailView(context, ref, 'Genre', selectedGenre, genreGroupsProvider, selectedGenreProvider);
     }
 
-    if (activeTab == 'Series') {
+    if (tab == 'Series') {
       return _buildSeriesView(context, ref);
     }
     
-    if (activeTab == 'Authors') {
+    if (tab == 'Authors') {
       return _buildAuthorsView(context, ref);
     }
 
-    if (activeTab == 'Genres') {
+    if (tab == 'Genres') {
       return _buildGenresView(context, ref);
     }
 
@@ -100,11 +92,11 @@ class LibraryView extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 32.0),
             child: Row(
               children: [
-                FilterChipWidget(label: 'All', filter: BookFilter.all),
+                const FilterChipWidget(label: 'All', filter: BookFilter.all),
                 const SizedBox(width: 12),
-                FilterChipWidget(label: 'Unread', filter: BookFilter.unread),
+                const FilterChipWidget(label: 'Unread', filter: BookFilter.unread),
                 const SizedBox(width: 12),
-                FilterChipWidget(label: 'Read', filter: BookFilter.read),
+                const FilterChipWidget(label: 'Read', filter: BookFilter.read),
               ],
             ),
           ),
