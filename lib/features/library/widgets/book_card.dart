@@ -22,6 +22,46 @@ class BookCard extends ConsumerStatefulWidget {
 class _BookCardState extends ConsumerState<BookCard> {
   bool _isHovered = false;
 
+  Future<void> _handleMenuAction(String action, ThemeData theme) async {
+    if (!mounted) return;
+
+    switch (action) {
+      case 'open_folder':
+        final file = File(widget.book.filePath);
+        final directory = file.parent.path;
+        final uri = Uri.directory(directory);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri);
+        }
+        break;
+      case 'toggle_read':
+        ref.read(libraryProvider.notifier).toggleReadStatus(widget.book);
+        break;
+      case 'delete':
+        final colorScheme = theme.colorScheme;
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Remove Book?'),
+            content: const Text('Are you sure you want to remove this book from your library? The file will not be deleted.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: TextButton.styleFrom(foregroundColor: colorScheme.error),
+                child: const Text('Remove'),
+              ),
+            ],
+          ),
+        );
+        
+        if (confirm == true && mounted) {
+          ref.read(libraryProvider.notifier).removeBook(widget.book.id);
+        }
+        break;
+    }
+  }
+
   void _showContextMenu(BuildContext context, Offset globalPosition) async {
     final theme = Theme.of(context);
     final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
@@ -67,34 +107,8 @@ class _BookCardState extends ConsumerState<BookCard> {
       ],
     );
 
-    if (result == 'open_folder' && mounted) {
-      final file = File(widget.book.filePath);
-      final directory = file.parent.path;
-      final uri = Uri.directory(directory);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-      }
-    } else if (result == 'toggle_read') {
-      ref.read(libraryProvider.notifier).toggleReadStatus(widget.book);
-    } else if (result == 'delete' && mounted) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Remove Book?'),
-          content: const Text('Are you sure you want to remove this book from your library? The file will not be deleted.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-              child: const Text('Remove'),
-            ),
-          ],
-        ),
-      );
-      if (confirm == true) {
-        ref.read(libraryProvider.notifier).removeBook(widget.book.id);
-      }
+    if (result != null) {
+      await _handleMenuAction(result, theme);
     }
   }
 
@@ -188,7 +202,7 @@ class _BookCardState extends ConsumerState<BookCard> {
                             decoration: BoxDecoration(
                               color: theme.colorScheme.primary,
                               shape: BoxShape.circle,
-                              boxShadow: [
+                              boxShadow: const [
                                 BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
                               ],
                             ),
@@ -252,7 +266,7 @@ class _BookCardState extends ConsumerState<BookCard> {
             bottom: -20,
             child: Opacity(
               opacity: 0.1,
-              child: Icon(
+              child: const Icon(
                 Icons.menu_book,
                 size: 150,
                 color: Colors.white,
