@@ -55,6 +55,7 @@ class LuminaApp extends ConsumerWidget {
 }
 
 final activeTabProvider = StateProvider<String>((ref) => 'All Books');
+final selectedSeriesProvider = StateProvider<String?>((ref) => null);
 
 class MainLayout extends ConsumerWidget {
   const MainLayout({super.key});
@@ -85,13 +86,19 @@ class MainLayout extends ConsumerWidget {
                   icon: Icons.library_books,
                   label: 'All Books',
                   isActive: activeTab == 'All Books',
-                  onTap: () => ref.read(activeTabProvider.notifier).state = 'All Books',
+                  onTap: () {
+                    ref.read(selectedSeriesProvider.notifier).state = null;
+                    ref.read(activeTabProvider.notifier).state = 'All Books';
+                  },
                 ),
                 SidebarItem(
                   icon: Icons.collections_bookmark,
                   label: 'Series',
                   isActive: activeTab == 'Series',
-                  onTap: () => ref.read(activeTabProvider.notifier).state = 'Series',
+                  onTap: () {
+                    ref.read(selectedSeriesProvider.notifier).state = null;
+                    ref.read(activeTabProvider.notifier).state = 'Series';
+                  },
                 ),
                 SidebarItem(
                   icon: Icons.person,
@@ -135,7 +142,12 @@ class LibraryView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activeTab = ref.watch(activeTabProvider);
+    final selectedSeries = ref.watch(selectedSeriesProvider);
     final theme = Theme.of(context);
+
+    if (selectedSeries != null) {
+      return _buildSeriesDetailView(context, ref, selectedSeries);
+    }
 
     if (activeTab == 'Series') {
       return _buildSeriesView(context, ref);
@@ -245,7 +257,84 @@ class LibraryView extends ConsumerWidget {
                       seriesName: seriesName,
                       books: books,
                       onTap: () {
-                        // TODO: Open Series detail view or filter library
+                        ref.read(selectedSeriesProvider.notifier).state = seriesName;
+                      },
+                    );
+                  },
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Center(child: Text('Error: $err')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSeriesDetailView(BuildContext context, WidgetRef ref, String seriesName) {
+    final seriesAsync = ref.watch(seriesGroupsProvider);
+    final theme = Theme.of(context);
+
+    return Container(
+      color: theme.colorScheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 48),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () => ref.read(selectedSeriesProvider.notifier).state = null,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        seriesName,
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        'Series Collection',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: seriesAsync.when(
+              data: (groups) {
+                final books = groups[seriesName] ?? [];
+                if (books.isEmpty) return const Center(child: Text('No books found in this series.'));
+
+                return GridView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 200,
+                    childAspectRatio: 0.65,
+                    crossAxisSpacing: 24,
+                    mainAxisSpacing: 32,
+                  ),
+                  itemCount: books.length,
+                  itemBuilder: (context, index) {
+                    final book = books[index];
+                    return BookCard(
+                      book: book,
+                      onTap: () {
+                        // TODO: Open Reader
                       },
                     );
                   },

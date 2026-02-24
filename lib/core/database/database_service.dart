@@ -13,6 +13,11 @@ class DatabaseService extends _$DatabaseService {
   @override
   Future<Isar> build() async {
     final dir = await getApplicationDocumentsDirectory();
+    final instance = Isar.getInstance();
+    if (instance != null && instance.isOpen) {
+      _isar = instance;
+      return _isar;
+    }
     _isar = await Isar.open(
       [BookSchema, LibraryPathSchema],
       directory: dir.path,
