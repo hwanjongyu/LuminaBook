@@ -27,18 +27,21 @@ class Library extends _$Library {
     });
   }
 
-  Future<void> updateBookProgress(Book book, {double? progress, String? lastLocation}) async {
+  Future<void> updateBookProgress(Book book, {double? progress, String? lastLocation, int? timeDelta}) async {
     final databaseService = await ref.read(databaseServiceProvider.future);
     await databaseService.writeTxn(() async {
       final existingBook = await databaseService.books.get(book.id);
       if (existingBook != null) {
         if (progress != null) existingBook.progress = progress;
         if (lastLocation != null) existingBook.lastLocation = lastLocation;
+        if (timeDelta != null) {
+          existingBook.readingTime += timeDelta;
+        }
         existingBook.lastRead = DateTime.now();
         await databaseService.books.put(existingBook);
       }
     });
-    // Optional: refresh local state if needed, but for background saving it might be fine to just update DB
+    // Optional: refresh local state if needed
   }
 }
 

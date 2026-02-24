@@ -34,6 +34,7 @@ class Book {
 
   double? progress; // 0.0 to 1.0
   String? lastLocation; // EPUB CFI string
+  int readingTime = 0; // total reading time in seconds
 
   String? summary;
 

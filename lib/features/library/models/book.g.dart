@@ -77,28 +77,33 @@ const BookSchema = CollectionSchema(
       name: r'publisher',
       type: IsarType.string,
     ),
-    r'series': PropertySchema(
+    r'readingTime': PropertySchema(
       id: 12,
+      name: r'readingTime',
+      type: IsarType.long,
+    ),
+    r'series': PropertySchema(
+      id: 13,
       name: r'series',
       type: IsarType.string,
     ),
     r'seriesIndex': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'seriesIndex',
       type: IsarType.long,
     ),
     r'summary': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'summary',
       type: IsarType.string,
     ),
     r'tags': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'tags',
       type: IsarType.stringList,
     ),
     r'title': PropertySchema(
-      id: 16,
+      id: 17,
       name: r'title',
       type: IsarType.string,
     )
@@ -278,11 +283,12 @@ void _bookSerialize(
   writer.writeDateTime(offsets[9], object.lastRead);
   writer.writeDouble(offsets[10], object.progress);
   writer.writeString(offsets[11], object.publisher);
-  writer.writeString(offsets[12], object.series);
-  writer.writeLong(offsets[13], object.seriesIndex);
-  writer.writeString(offsets[14], object.summary);
-  writer.writeStringList(offsets[15], object.tags);
-  writer.writeString(offsets[16], object.title);
+  writer.writeLong(offsets[12], object.readingTime);
+  writer.writeString(offsets[13], object.series);
+  writer.writeLong(offsets[14], object.seriesIndex);
+  writer.writeString(offsets[15], object.summary);
+  writer.writeStringList(offsets[16], object.tags);
+  writer.writeString(offsets[17], object.title);
 }
 
 Book _bookDeserialize(
@@ -305,11 +311,12 @@ Book _bookDeserialize(
   object.lastRead = reader.readDateTimeOrNull(offsets[9]);
   object.progress = reader.readDoubleOrNull(offsets[10]);
   object.publisher = reader.readStringOrNull(offsets[11]);
-  object.series = reader.readStringOrNull(offsets[12]);
-  object.seriesIndex = reader.readLongOrNull(offsets[13]);
-  object.summary = reader.readStringOrNull(offsets[14]);
-  object.tags = reader.readStringList(offsets[15]);
-  object.title = reader.readString(offsets[16]);
+  object.readingTime = reader.readLong(offsets[12]);
+  object.series = reader.readStringOrNull(offsets[13]);
+  object.seriesIndex = reader.readLongOrNull(offsets[14]);
+  object.summary = reader.readStringOrNull(offsets[15]);
+  object.tags = reader.readStringList(offsets[16]);
+  object.title = reader.readString(offsets[17]);
   return object;
 }
 
@@ -345,14 +352,16 @@ P _bookDeserializeProp<P>(
     case 11:
       return (reader.readStringOrNull(offset)) as P;
     case 12:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 13:
-      return (reader.readLongOrNull(offset)) as P;
-    case 14:
       return (reader.readStringOrNull(offset)) as P;
+    case 14:
+      return (reader.readLongOrNull(offset)) as P;
     case 15:
-      return (reader.readStringList(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 16:
+      return (reader.readStringList(offset)) as P;
+    case 17:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -2598,6 +2607,59 @@ extension BookQueryFilter on QueryBuilder<Book, Book, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Book, Book, QAfterFilterCondition> readingTimeEqualTo(
+      int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'readingTime',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> readingTimeGreaterThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'readingTime',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> readingTimeLessThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'readingTime',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterFilterCondition> readingTimeBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'readingTime',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
   QueryBuilder<Book, Book, QAfterFilterCondition> seriesIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -3463,6 +3525,18 @@ extension BookQuerySortBy on QueryBuilder<Book, Book, QSortBy> {
     });
   }
 
+  QueryBuilder<Book, Book, QAfterSortBy> sortByReadingTime() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readingTime', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterSortBy> sortByReadingTimeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readingTime', Sort.desc);
+    });
+  }
+
   QueryBuilder<Book, Book, QAfterSortBy> sortBySeries() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'series', Sort.asc);
@@ -3669,6 +3743,18 @@ extension BookQuerySortThenBy on QueryBuilder<Book, Book, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Book, Book, QAfterSortBy> thenByReadingTime() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readingTime', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Book, Book, QAfterSortBy> thenByReadingTimeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readingTime', Sort.desc);
+    });
+  }
+
   QueryBuilder<Book, Book, QAfterSortBy> thenBySeries() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'series', Sort.asc);
@@ -3799,6 +3885,12 @@ extension BookQueryWhereDistinct on QueryBuilder<Book, Book, QDistinct> {
     });
   }
 
+  QueryBuilder<Book, Book, QDistinct> distinctByReadingTime() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'readingTime');
+    });
+  }
+
   QueryBuilder<Book, Book, QDistinct> distinctBySeries(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -3909,6 +4001,12 @@ extension BookQueryProperty on QueryBuilder<Book, Book, QQueryProperty> {
   QueryBuilder<Book, String?, QQueryOperations> publisherProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'publisher');
+    });
+  }
+
+  QueryBuilder<Book, int, QQueryOperations> readingTimeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'readingTime');
     });
   }
 
